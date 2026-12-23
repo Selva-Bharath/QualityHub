@@ -31,7 +31,7 @@ def _load(cid, user):
     with db.qh().connect() as c:
         row = c.execute(select(T).where(T.c.id == cid, T.c.is_deleted.is_(False))).mappings().first()
     if not row or not _viewable(user, dict(row)):
-        raise ApiError("Complaint not found", 404)
+        raise ApiError("Customer complaint not found", 404)
     return dict(row)
 
 
@@ -214,7 +214,7 @@ def export_csv():
     rows = [serialize(r) for r in _visible_rows(u, request.args)]
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow(["CC No.", "Received Date", "Publisher", "Job Number", "Production Stage", "Complaint Description",
+    w.writerow(["CC No.", "Received Date", "Publisher", "Job Number", "Production Stage", "Customer Complaint Description",
                 "Severity", "Root Cause Category", "Root Cause Analysis", "Impact", "Corrective Action",
                 "Preventive Action", "Employee Name", "Status", "Closure Date", "Analysed by", "SLA"])
     for r in rows:
@@ -231,9 +231,9 @@ def export_csv():
 @bp.post("")
 def create_complaint():
     u = current_user()
-    _require(can_intake(u), "Only a PM or Admin can raise a complaint")
+    _require(can_intake(u), "Only a PM or Admin can raise a customer complaint")
     d = _body()
-    missing = [k for k in ("received_date", "publisher_id", "job_id", "severity", "description")
+    missing = [k for k in ("publisher_id", "job_id", "severity", "description")
                if not str(d.get(k) or "").strip()]
     _require(not missing, "Please fill: " + ", ".join(missing), 400)
     _check_choice(d["severity"], "severities", "severity")
@@ -248,7 +248,7 @@ def create_complaint():
     job = cms.job(int(d["job_id"]))
     _require(pub and job and int(job["pub"]) == pub["id"], "Job does not belong to the selected publisher", 400)
 
-    history = [history_entry(u, f"Complaint raised by {u['name']}")]
+    history = [history_entry(u, f"Customer complaint raised by {u['name']}")]
     for t in teams:
         history.append(history_entry(u, f"{t['name']}: analyst {t['analyst'] or '— (not assigned)'}"))
 
@@ -258,7 +258,7 @@ def create_complaint():
             T.c.is_deleted.is_(False))).scalar() > 0
         res = c.execute(insert(T).values(
             cc_no=next_cc_no(c),
-            received_date=parse_date(d["received_date"], "received_date"),
+            received_date=date.today(),  # always the day it is raised
             received_via=via,
             publisher_id=pub["id"], publisher_name=pub["name"],
             job_id=job["id"], job_number=job["no"], job_pm=job.get("pm"),
@@ -286,7 +286,7 @@ def update_details(cid):
     only_employees = set(d0) <= {"employees"}
     _require(can_edit_intake(u, c) or (only_employees and _managed_teams(u, c)),
              f"Only the PM ({c['raised_by']}) can edit these details")
-    _require(c["status"] not in CLOSED_STATUSES, "Complaint is closed")
+    _require(c["status"] not in CLOSED_STATUSES, "Customer complaint is closed")
     d = d0
     vals, hist = {}, list(c["history"])
 
@@ -295,8 +295,6 @@ def update_details(cid):
             hist.append(history_entry(u, f"{label}: {c[col] or '—'} → {new or '—'}"))
             vals[col] = new
 
-    if "received_date" in d:
-        setv("received_date", parse_date(d["received_date"], "received_date"), "Received")
     if "received_via" in d:
         _check_choice(d["received_via"], "receivedVia", "received via")
         setv("received_via", d["received_via"], "Via")
@@ -339,7 +337,7 @@ def update_details(cid):
         emps = list(dict.fromkeys(d["employees"] or []))
         if emps != c["employees"]:
             mine = _managed_teams(u, c)
-            _require(mine, "Only a manager / head of the complaint's teams can add employees")
+            _require(mine, "Only a manager / head of the customer complaint's teams can add employees")
             # members of the teams this user manages, plus anyone already on the complaint
             members = {m["name"] for tid in mine for m in cms.team_members(tid)} | set(c["employees"])
             _require(all(e in members for e in emps), "Employee is not in your team", 400)
@@ -358,7 +356,7 @@ def update_rca(cid):
     u = current_user()
     c = _load(cid, u)
     _require(can_qa(u, c), "Root cause is filled by QA Analyst")
-    _require(c["status"] not in CLOSED_STATUSES, "Complaint is closed")
+    _require(c["status"] not in CLOSED_STATUSES, "Customer complaint is closed")
     d = _body()
     raw = d.get("root_cause_category") or []
     cats = [x.strip() for x in (raw.split(",") if isinstance(raw, str) else raw) if str(x).strip()]
@@ -372,10 +370,10 @@ def update_rca(cid):
     if d.get("is_repeat"):
         repeat_of = (d.get("repeat_of") or "").strip().upper()
         _require(repeat_of, "Enter the previous QH code for the repeat issue", 400)
-        _require(repeat_of != c["cc_no"].upper(), "The previous QH code cannot be this complaint", 400)
+        _require(repeat_of != c["cc_no"].upper(), "The previous QH code cannot be this customer complaint", 400)
         with db.qh().connect() as cn:
             ok = cn.execute(select(T.c.id).where(func.upper(T.c.cc_no) == repeat_of, T.c.is_deleted.is_(False))).first()
-        _require(ok, f"{repeat_of} was not raised — no such QH complaint", 400)
+        _require(ok, f"{repeat_of} was not raised — no such QH customer complaint", 400)
     vals = {
         "root_cause_category": ", ".join(cats) or None,
         "root_cause": (d.get("root_cause") or "").strip() or None,
@@ -436,7 +434,7 @@ def add_action(cid):
     u = current_user()
     c = _load(cid, u)
     _require(can_qa(u, c), "CAPA plan is filled by QA Analyst")
-    _require(c["status"] not in CLOSED_STATUSES, "Complaint is closed")
+    _require(c["status"] not in CLOSED_STATUSES, "Customer complaint is closed")
     d = _body()
     _check_choice(d.get("type"), "actionTypes", "action type")
     text = (d.get("text") or "").strip()

@@ -125,13 +125,13 @@ export default function Register() {
                   <td><StatusPill s={c.status} /></td><td><SlaPill s={c.sla.state} /></td>
                   <td>{(c.analysts || []).join(", ") || <span className="pill warn">Unassigned</span>}</td>
                 </>}
-              </tr>)) : <Empty cols={wide ? 15 : 10} text={active ? "No complaints match the filters" : "No complaints yet"} />}
+              </tr>)) : <Empty cols={wide ? 15 : 10} text={active ? "No customer complaints match the filters" : "No customer complaints yet"} />}
           </tbody>
         </table>
       </div>
 
       <div className="pager">
-        <span className="hint">{sorted.length} complaint{sorted.length === 1 ? "" : "s"} · {me.name} sees {me.scope}</span>
+        <span className="hint">{sorted.length} customer complaint{sorted.length === 1 ? "" : "s"} · {me.name} sees {me.scope}</span>
         {pages > 1 && (
           <div className="pager-btns">
             <button className="btn btn-sm btn-secondary" disabled={!page} onClick={() => setPage(page - 1)}>‹ Prev</button>

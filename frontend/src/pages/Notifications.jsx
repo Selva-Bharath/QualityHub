@@ -14,7 +14,7 @@ export function buildNotifications(list, me) {
   list.filter((c) => c.status === "Open" && c.teams.some((t) => !t.analyst) && me.canAssignAnalyst).forEach((c) =>
     n.push({ id: c.id, ic: "👤", cls: "warn", t: `${c.cc_no} has a team with no analyst`, at: fmt(c.received_date) }));
   list.filter((c) => daysBetween(c.received_date) <= 7 && c.status === "Open").forEach((c) =>
-    n.push({ id: c.id, ic: "🆕", cls: "ok", t: `New complaint ${c.cc_no} for ${c.job_number}`, at: fmt(c.received_date) }));
+    n.push({ id: c.id, ic: "🆕", cls: "ok", t: `New customer complaint ${c.cc_no} for ${c.job_number}`, at: fmt(c.received_date) }));
   return n;
 }
 

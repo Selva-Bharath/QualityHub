@@ -4,7 +4,7 @@ import { Card } from "../components/ui.jsx";
 import { useApp } from "../context/AppContext.jsx";
 
 const PERMS = {
-  "Project Manager": "Raise complaints; edit details & assign analyst on own complaints; sees own + reporting line",
+  "Project Manager": "Raise customer complaints; edit details & assign analyst on own customer complaints; sees own + reporting line",
   "Team Manager": "Team head / manager: adds own team's employees; head = that team's analyst; sees own teams + reporting line",
   "QA Analyst": "Root cause, CAPA plan, verify, change status",
   "Team Lead": "Can be picked as analyst (then does RCA/CAPA); complete own actions",
@@ -166,7 +166,7 @@ function TeamHeads() {
   };
   const name = (id) => (emps.find((e) => e.id === id) || {}).name || `#${id}`;
   return (
-    <Card title="Teams" sub="Head = that team's analyst on a complaint">
+    <Card title="Teams" sub="Head = that team's analyst on a customer complaint">
       <div className="hint" style={{ marginBottom: 10 }}>
         When a PM picks a team, its head is set as the analyst (with several heads the PM chooses one).
         No head → the PM picks from the team's Team Leads / Managers. Hidden teams are not offered.

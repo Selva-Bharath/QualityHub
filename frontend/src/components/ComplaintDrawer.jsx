@@ -99,7 +99,7 @@ export default function ComplaintDrawer() {
               </div>
             </div>
             <div style={{ display: "flex", gap: 6 }}>
-              <button className="icon-btn" title="Print complaint report" onClick={() => window.print()}><Icon name="printer" size={16} /></button>
+              <button className="icon-btn" title="Print customer complaint report" onClick={() => window.print()}><Icon name="printer" size={16} /></button>
               <button className="icon-btn" title="Close (Esc)" onClick={close}><Icon name="x" size={16} /></button>
             </div>
           </div>
@@ -182,7 +182,7 @@ function DetailsTab({ c, act }) {
       <div className="kv">
         <b>Received</b>
         <span>{ed ? <>
-          <input type="date" className="inline-input" value={f.received_date} onChange={set("received_date")} />{" "}
+          {fmt(c.received_date)} via{" "}
           <select className="inline-input" value={f.received_via} onChange={set("received_via")}>{masters.receivedVia.map((v) => <option key={v}>{v}</option>)}</select>
         </> : `${fmt(c.received_date)} via ${c.received_via}`}</span>
         <b>Publisher</b><span>{c.publisher_name}</span>
@@ -225,9 +225,9 @@ function JobTab({ c }) {
         <b>Author</b><span>{j.author}</span><b>ISBN / ISSN</b><span>{j.isbn}</span>
         <b>Project Manager</b><span>{j.pm}</span><b>Current Stage</b><span>{j.stage}</span>
         <b>Pages</b><span>{j.pages}</span><b>Job Due</b><span>{fmt(j.due)}</span>
-        <b>Complaints on job</b><span>{j.previousComplaints}</span>
+        <b>Customer Complaints on job</b><span>{j.previousComplaints}</span>
       </div>
-      <h3 style={{ marginTop: 20, fontSize: 14 }}>Other complaints on this job (that you can see)</h3>
+      <h3 style={{ marginTop: 20, fontSize: 14 }}>Other customer complaints on this job (that you can see)</h3>
       {others.length ? others.map((x) => (
         <div key={x.id} className="note" style={{ cursor: "pointer" }} onClick={() => setOpenId(x.id)}>
           <b>{x.cc_no}</b> <StatusPill s={x.status} /> — {x.description}
@@ -298,8 +298,8 @@ function RcaTab({ c, act }) {
     return () => clearTimeout(t);
   }, [code, c.cc_no]);
   const prev = chk && chk.exists ? chk : null;
-  const prevBad = !code ? null : code === c.cc_no.toUpperCase() ? "This is the same complaint"
-    : chk && chk !== "checking" && !chk.exists ? `${code} was not raised — no such QH complaint` : null;
+  const prevBad = !code ? null : code === c.cc_no.toUpperCase() ? "This is the same customer complaint"
+    : chk && chk !== "checking" && !chk.exists ? `${code} was not raised — no such QH customer complaint` : null;
 
   if (!ed) return (
     <>
@@ -373,7 +373,7 @@ export function CapaButton({ a, cid, i, onDone, analysts = [] }) {
   if (!a.verified)
     return (me.canQA || analysts.includes(me.name))
       ? <button className="btn btn-sm btn-secondary" onClick={() => onDone(api.post(`/complaints/${cid}/actions/${i}/verify`),
-        (u) => (u.status === "Resolved" ? "All actions verified — complaint Resolved ✔" : "Effectiveness verified"))}>Verify</button>
+        (u) => (u.status === "Resolved" ? "All actions verified — customer complaint Resolved ✔" : "Effectiveness verified"))}>Verify</button>
       : <span className="hint">Awaiting QA verify</span>;
   return null;
 }
@@ -390,7 +390,7 @@ function CapaTab({ c, act }) {
     <>
       <div className="hint" style={{ marginBottom: 10 }}>The action owner marks their own action done · the analyst verifies effectiveness</div>
       <CapaSection c={c} act={act} ed={ed} ownerGroups={ownerGroups} type="Corrective" code="CA"
-        title="Corrective Action (CA)" sub="Fix this complaint — correct what went wrong on this job" />
+        title="Corrective Action (CA)" sub="Fix this customer complaint — correct what went wrong on this job" />
       <CapaSection c={c} act={act} ed={ed} ownerGroups={ownerGroups} type="Preventive" code="PA"
         title="Preventive Action (PA)" sub="Stop it happening again — process, checklist, training, tool" />
     </>
@@ -490,9 +490,9 @@ function PrintReport({ c }) {
   const Row = ({ k, v }) => <tr><th>{k}</th><td>{v || "—"}</td></tr>;
   return (
     <div className="print-only report">
-      <h2>Client Complaint Report — {c.cc_no}</h2>
+      <h2>Customer Complaint Report — {c.cc_no}</h2>
       <div className="hint">S4Carlisle Publishing Services · Quality Hub · printed {new Date().toLocaleString("en-GB")}</div>
-      <h3>1. Complaint</h3>
+      <h3>1. Customer Complaint</h3>
       <table><tbody>
         <Row k="Received" v={`${fmt(c.received_date)} via ${c.received_via}`} /><Row k="Publisher" v={c.publisher_name} />{"client_contact" in c && <Row k="Client Contact" v={c.client_contact} />}
         <Row k="Job Number" v={c.job_number} />

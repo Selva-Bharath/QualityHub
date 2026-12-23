@@ -16,9 +16,9 @@ const SECTIONS = [
   ["Overview", [
     ["/", "Dashboard", "dashboard", "Your quality overview and work queue"],
   ]],
-  ["Complaints", [
-    ["/register", "Complaint Register", "list", "Every client complaint you can access"],
-    ["/new", "New Complaint", "plus", "Log client feedback against a job", (me) => me.canIntake],
+  ["Customer Complaints", [
+    ["/register", "Customer Complaint Register", "list", "Every customer complaint you can access"],
+    ["/new", "New Customer Complaint", "plus", "Log a customer complaint against a job", (me) => me.canIntake],
   ]],
   ["Quality", [
     ["/reports", "Reports & Analytics", "chart", "Trends, root causes and publisher scorecard"],
@@ -109,16 +109,9 @@ export default function App() {
             <div className="page-sub">{page[3]}</div>
           </div>
           <div className="top-actions">
-            <form className="top-search" onSubmit={search}>
-              <Icon name="search" size={15} />
-              <input placeholder="Search CC No, job, description…" value={q} onChange={(e) => setQ(e.target.value)} />
-            </form>
             <button className="icon-btn bell" title="Notifications" onClick={() => nav("/notifications")}>
               <Icon name="bell" size={18} />{notifCount > 0 && <span className="dot">{notifCount}</span>}
             </button>
-            {me.role === "ADMIN" && <span className={`db-pill ${masters?.cmsMode === "live" ? "" : "demo"}`}>
-              ● cms_db {masters?.cmsMode === "live" ? "connected" : "demo data"}
-            </span>}
           </div>
         </header>
         <main className="content">

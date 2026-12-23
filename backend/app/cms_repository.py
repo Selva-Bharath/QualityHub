@@ -33,7 +33,7 @@ _QH_ROLE = """
 """
 
 _EMP = f"""
-  SELECT u.id, u.username, {_NAME} AS name, REGEXP_REPLACE(u.designation, '\s*\?{2,}\s*', ' - ', 'g') AS role, u.team, u.email,
+  SELECT u.id, u.username, {_NAME} AS name, REGEXP_REPLACE(u.designation, '\\s*\\?\\?+\\s*', ' - ', 'g') AS role, u.team, u.email,
          u.access_level, {_QH_ROLE} AS "qhRole"
   FROM users u
 """

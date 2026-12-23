@@ -30,7 +30,7 @@ export default function NewComplaint() {
   useEffect(() => {
     setJobs([]); setJob(null);
     const p = pubs.find((x) => String(x.id) === String(f.publisher_id));
-    setF((x) => ({ ...x, client_contact: p ? [p.contact, p.email && `<${p.email}>`].filter(Boolean).join(" ") : "" }));
+    setF((x) => ({ ...x, client_contact: p ? (p.contact || "") : "" }));
     if (f.publisher_id) api.get(`/publishers/${f.publisher_id}/jobs`).then(setJobs);
   }, [f.publisher_id]);
 
@@ -43,7 +43,7 @@ export default function NewComplaint() {
   }, [f.job_id, masters.stages]);
 
   if (!me.canIntake)
-    return <div className="card">🔒 Only a <b>PM</b> or <b>Admin</b> can raise a complaint. You are logged in as {me.roleLabel}.</div>;
+    return <div className="card">🔒 Only a <b>PM</b> or <b>Admin</b> can raise a customer complaint. You are logged in as {me.roleLabel}.</div>;
 
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const pub = pubs.find((p) => String(p.id) === String(f.publisher_id));
@@ -76,7 +76,7 @@ export default function NewComplaint() {
 
   return (
     <div className="card" style={{ maxWidth: 1180 }}>
-      <h3>Raise Client Feedback / Complaint (PM Intake)</h3>
+      <h3>Raise Customer Complaint (PM Intake)</h3>
       <div className="form-grid">
         <div className="section-label">1. Job details</div>
         <div className="form-group"><label>CC No.</label><input readOnly value="Auto-generated on submit" /></div>
@@ -97,7 +97,7 @@ export default function NewComplaint() {
           <div className="jobinfo">
             {[["Title", job.title], ["Author", job.author], ["ISBN / ISSN", job.isbn], ["Project Manager", job.pm],
               ["Current Stage", job.stage], ["Pages", job.pages], ["Job Due", fmt(job.due)]].map(([k, v]) => <div key={k}><b>{k}</b>{v}</div>)}
-            <div><b>Previous Complaints</b>{job.previousComplaints ? <span className="pill bad">{job.previousComplaints} on this job</span> : <span className="pill ok">None</span>}</div>
+            <div><b>Previous Customer Complaints</b>{job.previousComplaints ? <span className="pill bad">{job.previousComplaints} on this job</span> : <span className="pill ok">None</span>}</div>
           </div>
         )}
 
@@ -105,8 +105,9 @@ export default function NewComplaint() {
         <div className="form-group full"><label>Responsible Team(s) *</label>
           <TeamPicker teams={teams} value={f.teams} onChange={(v) => setF({ ...f, teams: v })} /></div>
 
-        <div className="section-label">3. Complaint</div>
-        <div className="form-group"><label>Received Date *</label><input type="date" value={f.received_date} onChange={set("received_date")} /></div>
+        <div className="section-label">3. Customer Complaint</div>
+        <div className="form-group"><label>Received Date *</label><input type="date" value={f.received_date} readOnly min={f.received_date} max={f.received_date} title="Always today" />
+          <span className="hint">Always today — the SLA starts from this date.</span></div>
         <div className="form-group"><label>Received Via</label>
           <select value={f.received_via} onChange={set("received_via")}>{masters.receivedVia.map((v) => <option key={v}>{v}</option>)}</select></div>
         <div className="form-group"><label>Client Contact</label>
@@ -129,7 +130,7 @@ export default function NewComplaint() {
       </div>
       {err && <div className="err">{err}</div>}
       <div style={{ marginTop: 18, display: "flex", gap: 10 }}>
-        <button className="btn btn-primary" disabled={saving} onClick={submit}>{saving ? "Saving…" : "Submit Complaint"}</button>
+        <button className="btn btn-primary" disabled={saving} onClick={submit}>{saving ? "Saving…" : "Submit Customer Complaint"}</button>
         <button className="btn btn-secondary" onClick={() => { setF(blank()); setErr(""); }}>Reset</button>
       </div>
     </div>

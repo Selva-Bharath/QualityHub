@@ -74,22 +74,22 @@ export default function Dashboard() {
         <div className="hero-right">
           <div className="hero-label">MY QUEUE</div>
           <div className="hero-num">{work.length}</div>
-          {me.canIntake && <button className="btn btn-hero" onClick={() => nav("/new")}><Icon name="plus" size={15} /> Raise complaint</button>}
+          {me.canIntake && <button className="btn btn-hero" onClick={() => nav("/new")}><Icon name="plus" size={15} /> Raise customer complaint</button>}
         </div>
       </div>
 
       <Kpis items={[
-        ["Total Complaints", list.length, null, `${thisMonth} this month · ${lastMonth} last`, go("")],
+        ["Total Customer Complaints", list.length, null, `${thisMonth} this month · ${lastMonth} last`, go("")],
         ["Open / In progress", open.length, "var(--warning)", "not yet resolved", go("view=active")],
         ["Resolved", list.filter((c) => c.status === "Resolved").length, "var(--success)", null, go("view=resolved")],
         ["High Severity (open)", open.filter((c) => c.severity === "High").length, "var(--danger)", null, go("severity=High&view=active")],
         ["Avg Days to Close", avgDaysToClose(list), "var(--info)", "resolved complaints"],
-        ["Overdue Complaints", lateList.length, "var(--danger)", `not closed within ${masters.sla?.High ?? 3} days`, go("view=sla")],
+        ["Overdue Customer Complaints", lateList.length, "var(--danger)", `not closed within ${masters.sla?.High ?? 3} days`, go("view=sla")],
         ["Overdue CAPA", overdue.length, "var(--purple)", "actions past due", go("view=capa")],
       ]} />
 
       {lateList.length > 0 && (
-        <Card title={`Overdue — ${lateList.length} complaint${lateList.length > 1 ? "s" : ""} not closed in time`} sub="received date + SLA days passed and still open, most overdue first">
+        <Card title={`Overdue — ${lateList.length} customer complaint${lateList.length > 1 ? "s" : ""} not closed in time`} sub="received date + SLA days passed and still open, most overdue first">
           <table className="table-plain overdue-table"><tbody>
             {lateList.map((c) => (
               <tr key={c.id} className="click" onClick={() => setOpenId(c.id)}>
@@ -130,11 +130,11 @@ export default function Dashboard() {
       </div>
 
       <div className="g2">
-        <Card title="Complaints per Month" sub="last 6 months">
+        <Card title="Customer Complaints per Month" sub="last 6 months">
           <div className="cols">{months.map(([k, , n]) => <div className="c" key={k}><b>{n}</b><div style={{ height: (n / mx) * 130 }} /></div>)}</div>
           <div className="xl">{months.map(([k, l]) => <span key={k}>{l}</span>)}</div>
         </Card>
-        <Card title="Recent Complaints" right={<button className="btn btn-sm btn-secondary" onClick={() => nav("/register")}>View all</button>}>
+        <Card title="Recent Customer Complaints" right={<button className="btn btn-sm btn-secondary" onClick={() => nav("/register")}>View all</button>}>
           <table className="table-plain"><tbody>
             {list.slice(0, 5).map((c) => (
               <tr key={c.id} className="click" onClick={() => setOpenId(c.id)}>
@@ -142,7 +142,7 @@ export default function Dashboard() {
                 <td>{c.publisher_name} · <code>{c.job_number}</code><div className="clip hint">{c.description}</div></td>
                 <td style={{ textAlign: "right" }}><SevPill s={c.severity} /><br /><StatusPill s={c.status} /></td>
               </tr>))}
-            {!list.length && <tr><td className="empty">No complaints yet</td></tr>}
+            {!list.length && <tr><td className="empty">No customer complaints yet</td></tr>}
           </tbody></table>
         </Card>
       </div>

@@ -19,8 +19,39 @@ def _path():
     return current_app.config["SETTINGS_FILE"]
 
 
+_DEFAULT = os.path.join(os.path.dirname(__file__), "default_settings.json")
+
+
+def _seed():
+    """First start on a new server: build the settings file from default_settings.json
+    (heads by employee code, stages by name -> resolved to this server's cms_db ids)."""
+    from sqlalchemy import text
+    from . import db
+    try:
+        with open(_DEFAULT, encoding="utf-8") as f:
+            d = json.load(f)
+        eng = db.cms()
+        with eng.connect() as c:
+            users = {str(u).strip(): i for i, u in c.execute(text("SELECT id, username FROM users"))}
+            stages = {str(n).strip().lower(): i for i, n in c.execute(text("SELECT id, stage_name FROM stage_master"))}
+    except Exception:
+        return False
+    data = {
+        "teams": {n: {"head_ids": [users[h] for h in v.get("heads", []) if h in users], "hidden": bool(v.get("hidden"))}
+                  for n, v in d.get("teams", {}).items()},
+        "stageTeams": {str(stages[n.strip().lower()]): t for n, t in d.get("stageTeams", {}).items()
+                       if n.strip().lower() in stages},
+    }
+    _write(data)
+    return True
+
+
 def load():
     path = _path()
+    if not os.path.exists(path):
+        with _lock:
+            if not os.path.exists(path) and not _seed():
+                return {"teams": {}, "stageTeams": {}}
     try:
         mtime = os.path.getmtime(path)
     except OSError:

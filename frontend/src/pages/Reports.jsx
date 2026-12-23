@@ -32,7 +32,7 @@ export default function Reports() {
         <button className="btn btn-secondary" onClick={() => downloadCsv(buildQuery(f)).catch((e) => toast(e.message))}>⬇ Export Report</button>
       </div>
       <Kpis items={[
-        ["Complaints", d.length],
+        ["Customer Complaints", d.length],
         ["Valid", valid.length, null, `${d.length - valid.length} rejected`],
         ["Repeat Issues", d.filter((c) => c.is_repeat).length, "var(--danger)"],
         ["Avg Days to Close", avgDaysToClose(d), "var(--info)"],
@@ -46,7 +46,7 @@ export default function Reports() {
       </div>
       <Card title="Publisher Quality Scorecard">
         <div className="table-wrap"><table>
-          <thead><tr><th>Publisher</th><th>Complaints</th><th>High</th><th>Open</th><th>Avg Days to Close</th><th>Repeat Issues</th><th>Rating</th></tr></thead>
+          <thead><tr><th>Publisher</th><th>Customer Complaints</th><th>High</th><th>Open</th><th>Avg Days to Close</th><th>Repeat Issues</th><th>Rating</th></tr></thead>
           <tbody>{score.map((s) => (
             <tr key={s.id}><td><b>{s.name}</b></td><td>{s.n}</td><td>{s.high}</td><td>{s.open}</td><td>{s.avg}</td><td>{s.rep}</td>
               <td><span className={`pill ${s.grade === "A" ? "ok" : s.grade === "B" ? "warn" : "bad"}`}>{s.grade}</span></td></tr>))}
