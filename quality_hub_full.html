@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Quality Hub — Demo UI</title>
+<style>
+  :root{--bg:#f4f6f9;--sidebar-active:#e6f2f5;--primary:#0f766e;--primary-hover:#0d645d;--text:#1e293b;--muted:#64748b;
+    --border:#e2e8f0;--danger:#dc2626;--warning:#d97706;--success:#16a34a;--info:#0284c7;--purple:#7c3aed}
+  *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  body{display:flex;height:100vh;background:var(--bg);color:var(--text);overflow:hidden}
+  code{font-family:Consolas,monospace;font-size:12px;background:#f1f5f9;padding:1px 5px;border-radius:4px}
+  /* Sidebar */
+  .sidebar{width:240px;background:#fff;border-right:1px solid var(--border);padding:20px 0;display:flex;flex-direction:column;flex-shrink:0}
+  .sidebar-title{font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--muted);padding:0 20px 12px;text-transform:uppercase}
+  .nav-item{display:flex;align-items:center;justify-content:space-between;padding:10px 20px;color:#334155;font-size:14px;cursor:pointer;border-left:3px solid transparent}
+  .nav-item:hover{background:#f8fafc;color:var(--primary)}
+  .nav-item.active{background:var(--sidebar-active);color:var(--primary);font-weight:600;border-left-color:var(--primary)}
+  .badge-count{background:var(--danger);color:#fff;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px}
+  .sidebar-foot{margin-top:auto;padding:14px 20px;border-top:1px solid var(--border);font-size:12px;color:var(--muted)}
+  .sidebar-foot select{width:100%;margin-top:6px}
+  /* Main */
+  .main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+  .topbar{background:#fff;border-bottom:1px solid var(--border);padding:14px 28px;display:flex;align-items:center;justify-content:space-between}
+  .topbar h1{font-size:18px;font-weight:600}
+  .db-pill{font-size:12px;background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;padding:4px 10px;border-radius:999px;font-weight:500}
+  .content{padding:24px 28px;overflow-y:auto;flex:1}
+  /* Cards */
+  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px;margin-bottom:20px}
+  .card{background:#fff;border:1px solid var(--border);border-radius:8px;padding:18px 20px;box-shadow:0 1px 2px rgba(0,0,0,.03);margin-bottom:16px}
+  .card h3{font-size:15px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+  .card h3 small{font-weight:400;color:var(--muted);font-size:12px}
+  .kpi-grid .card{margin:0}
+  .kpi-label{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase}
+  .kpi-value{font-size:28px;font-weight:700;margin-top:6px}
+  .kpi-sub{font-size:12px;color:var(--muted);margin-top:4px}
+  .g2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .g3{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+  /* Form */
+  .form-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .form-group{display:flex;flex-direction:column;gap:6px}
+  .form-group.full{grid-column:1/-1}.form-group.span2{grid-column:span 2}
+  label{font-size:13px;font-weight:600;color:#334155}
+  input,select,textarea{padding:9px 12px;border:1px solid var(--border);border-radius:6px;font-size:14px;background:#fff;color:var(--text);font-family:inherit}
+  input:focus,select:focus,textarea:focus{outline:2px solid #99f6e4;border-color:var(--primary)}
+  input[readonly]{background:#f8fafc;color:var(--muted)}
+  .hint{font-size:11px;color:var(--muted)}
+  .section-label{grid-column:1/-1;font-size:12px;font-weight:700;color:var(--primary);text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--border);padding-bottom:6px;margin-top:6px}
+  .jobinfo{grid-column:1/-1;background:#f0fdfa;border:1px solid #99f6e4;border-radius:8px;padding:12px 16px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px;font-size:13px}
+  .jobinfo div b{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;font-weight:600}
+  .btn{padding:9px 16px;border-radius:6px;border:none;font-size:14px;font-weight:600;cursor:pointer}
+  .btn-primary{background:var(--primary);color:#fff}.btn-primary:hover{background:var(--primary-hover)}
+  .btn-secondary{background:#e2e8f0;color:#334155}.btn-secondary:hover{background:#cbd5e1}
+  .btn-danger{background:#fee2e2;color:#991b1b}
+  .btn-sm{padding:5px 10px;font-size:12px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chips span{background:#e6f2f5;color:var(--primary);padding:3px 9px;border-radius:999px;font-size:12px}
+  .chips i{cursor:pointer;margin-left:5px;font-style:normal}
+  /* Table */
+  .toolbar{display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+  .filters{display:flex;gap:10px;flex-wrap:wrap}
+  .table-wrap{overflow-x:auto;background:#fff;border:1px solid var(--border);border-radius:8px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--border);vertical-align:top}
+  th{background:#f8fafc;font-weight:600;color:#475569;white-space:nowrap}
+  tr.click{cursor:pointer} tr.click:hover td{background:#f0fdfa}
+  .wide table{min-width:1500px}
+  .clip{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;white-space:nowrap}
+  .sev-High{background:#fee2e2;color:#991b1b}.sev-Moderate{background:#fef3c7;color:#92400e}.sev-Low{background:#e0f2fe;color:#075985}
+  .st-Open{background:#fee2e2;color:#991b1b}.st-Investigating{background:#fef3c7;color:#92400e}
+  .st-CAPA{background:#ede9fe;color:#5b21b6}.st-Resolved{background:#dcfce7;color:#166534}
+  .st-Rejected{background:#f1f5f9;color:#475569}.st-Reopened{background:#ffe4e6;color:#9f1239}
+  .ok{background:#dcfce7;color:#166534}.warn{background:#fef3c7;color:#92400e}.bad{background:#fee2e2;color:#991b1b}.neutral{background:#f1f5f9;color:#475569}
+  /* Bars */
+  .bar-row{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:13px}
+  .bar-row .nm{width:130px;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bar-row .tr{flex:1;background:#f1f5f9;border-radius:4px;height:14px}
+  .bar-row .fl{height:14px;border-radius:4px;background:var(--primary)}
+  .bar-row .n{width:30px;text-align:right;color:var(--muted);font-size:12px}
+  .cols{display:flex;align-items:flex-end;gap:14px;height:170px;padding:10px 4px 0;border-bottom:1px solid var(--border)}
+  .cols .c{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;color:var(--muted)}
+  .cols .c div{width:100%;max-width:38px;background:var(--primary);border-radius:4px 4px 0 0}
+  .cols .c b{color:var(--text);font-size:12px;margin-bottom:3px}
+  .xl{display:flex;gap:14px;padding:4px}.xl span{flex:1;text-align:center;font-size:11px;color:var(--muted)}
+  /* Drawer */
+  .overlay{position:fixed;inset:0;background:rgba(15,23,42,.35);display:none;z-index:10}
+  .drawer{position:fixed;top:0;right:0;width:760px;max-width:95vw;height:100vh;background:#fff;z-index:11;transform:translateX(100%);transition:transform .2s;display:flex;flex-direction:column}
+  .drawer.open{transform:none}
+  .drawer-head{padding:18px 24px;border-bottom:1px solid var(--border)}
+  .drawer-body{padding:18px 24px;overflow-y:auto;flex:1}
+  .tabs{display:flex;gap:2px;border-bottom:1px solid var(--border);margin-top:14px}
+  .tabs div{padding:8px 14px;cursor:pointer;font-size:13px;color:var(--muted);border-bottom:2px solid transparent}
+  .tabs div.active{color:var(--primary);border-color:var(--primary);font-weight:600}
+  .kv{display:grid;grid-template-columns:170px 1fr;gap:10px 14px;font-size:13px}
+  .kv b{color:var(--muted);font-weight:600}
+  .flow{display:flex;gap:4px;margin-top:12px;font-size:11px;flex-wrap:wrap}
+  .flow span{padding:4px 10px;background:#f1f5f9;color:var(--muted);border-radius:4px}
+  .flow span.done{background:#dcfce7;color:#166534}.flow span.cur{background:var(--primary);color:#fff}
+  .timeline{border-left:2px solid var(--border);margin-left:6px;padding-left:18px;font-size:13px}
+  .timeline div{position:relative;margin-bottom:14px}
+  .timeline div:before{content:"";position:absolute;left:-24px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--primary)}
+  .timeline small{color:var(--muted);display:block}
+  .note{font-size:13px;padding:10px 12px;background:#f8fafc;border-radius:6px;margin-bottom:8px}
+  .note small{color:var(--muted)}
+  .err{color:var(--danger);font-size:12px;margin-top:8px}
+  .notif{display:flex;gap:12px;padding:12px 4px;border-bottom:1px solid var(--border);font-size:13px;cursor:pointer}
+  .notif.unread{background:#f0fdfa}
+  .notif .ic{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .notif small{color:var(--muted)}
+  .toast{position:fixed;bottom:22px;right:22px;background:#0f172a;color:#fff;padding:12px 18px;border-radius:8px;display:none;z-index:20;font-size:13px}
+  .hidden{display:none!important}
+  .empty{text-align:center;color:var(--muted);padding:28px}
+  .meter{height:8px;background:#f1f5f9;border-radius:4px;overflow:hidden;width:110px;display:inline-block;vertical-align:middle;margin-right:6px}
+  .meter div{height:100%}
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="sidebar-title">Quality Hub</div>
+  <a class="nav-item active" data-v="dashboard"><span>📊 Dashboard</span></a>
+  <a class="nav-item" data-v="register"><span>☰ Complaint Register</span></a>
+  <a class="nav-item" data-v="new"><span>＋ New Complaint</span></a>
+  <a class="nav-item" data-v="investigations"><span>🔍 Investigations</span><span class="badge-count" id="nb-inv"></span></a>
+  <a class="nav-item" data-v="capa"><span>☑ CAPA Tracker</span></a>
+  <a class="nav-item" data-v="sla"><span>⏱ SLA Monitor</span><span class="badge-count" id="nb-sla"></span></a>
+  <a class="nav-item" data-v="reports"><span>📈 Reports & Analytics</span></a>
+  <a class="nav-item" data-v="notifications"><span>✉ Notifications</span><span class="badge-count" id="nb-notif"></span></a>
+  <a class="nav-item" data-v="admin"><span>⚙ Administration</span></a>
+  <div class="sidebar-foot">Logged in as<select id="me"></select></div>
+</aside>
+
+<div class="main">
+  <header class="topbar"><h1 id="page-title">Dashboard</h1><span class="db-pill">● Connected to cms_db (Demo)</span></header>
+  <main class="content">
+
+    <!-- DASHBOARD -->
+    <section id="view-dashboard">
+      <div class="kpi-grid" id="dash-kpis"></div>
+      <div class="g3">
+        <div class="card"><h3>Complaints per Month <small>last 6 months</small></h3><div id="dash-trend"></div></div>
+        <div class="card"><h3>By Severity</h3><div id="dash-sev"></div>
+          <h3 style="margin-top:16px">By Status</h3><div id="dash-status"></div></div>
+      </div>
+      <div class="g2">
+        <div class="card"><h3>Recent Complaints <a class="btn btn-sm btn-secondary" onclick="go('register')">View all</a></h3><div id="dash-recent"></div></div>
+        <div class="card"><h3>⚠ Needs Attention <small>SLA breached / at risk & overdue CAPA</small></h3><div id="dash-attn"></div></div>
+      </div>
+    </section>
+
+    <!-- REGISTER -->
+    <section id="view-register" class="hidden">
+      <div class="toolbar">
+        <div class="filters">
+          <input id="r-q" placeholder="🔍 CC No, Job, Description..." style="width:230px">
+          <select id="r-pub"></select><select id="r-stage"></select><select id="r-sev"></select><select id="r-st"></select>
+          <label style="display:flex;align-items:center;gap:6px;font-weight:500"><input type="checkbox" id="r-wide"> All Excel columns</label>
+        </div>
+        <div style="display:flex;gap:8px"><button class="btn btn-secondary" onclick="exportCsv()">⬇ Export</button>
+          <button class="btn btn-primary" onclick="go('new')">＋ New Complaint</button></div>
+      </div>
+      <div class="table-wrap" id="r-wrap"><table><thead id="r-head"></thead><tbody id="r-body"></tbody></table></div>
+      <div class="hint" style="margin-top:8px" id="r-count"></div>
+    </section>
+
+    <!-- NEW -->
+    <section id="view-new" class="hidden">
+      <div class="card" style="max-width:1000px">
+        <h3>Raise Client Feedback / Complaint (PM Intake)</h3>
+        <div class="form-grid">
+          <div class="section-label">1. Job (from cms_db)</div>
+          <div class="form-group"><label>CC No. (auto)</label><input id="n-cc" readonly></div>
+          <div class="form-group"><label>Publisher *</label><select id="n-pub"></select></div>
+          <div class="form-group"><label>Job Number *</label><select id="n-job" disabled><option value="">-- Select Publisher First --</option></select>
+            <span class="hint" id="n-jobhint">Only jobs of the selected publisher are shown.</span></div>
+          <div id="n-jobinfo" class="jobinfo hidden"></div>
+
+          <div class="section-label">2. Complaint</div>
+          <div class="form-group"><label>Received Date *</label><input type="date" id="n-date"></div>
+          <div class="form-group"><label>Received Via</label><select id="n-via"><option>Email</option><option>Client Portal</option><option>Phone Call</option><option>Meeting</option></select></div>
+          <div class="form-group"><label>Client Contact</label><input id="n-contact" readonly></div>
+          <div class="form-group"><label>Production Stage *</label><select id="n-stage"></select></div>
+          <div class="form-group"><label>Severity *</label><select id="n-sev"></select><span class="hint" id="n-slahint"></span></div>
+          <div class="form-group"><label>Chapter / Pages</label><input id="n-ch" placeholder="e.g. Ch 4, pp. 112–130"></div>
+          <div class="form-group full"><label>Complaint Description *</label><textarea id="n-desc" rows="4" placeholder="Paste the client feedback here..."></textarea></div>
+
+          <div class="section-label">3. People</div>
+          <div class="form-group"><label>Employees Involved</label><select id="n-emp"></select><div class="chips" id="n-emps"></div></div>
+          <div class="form-group"><label>Assign Analyst</label><select id="n-analyst"></select></div>
+          <div class="form-group"><label>Attachments</label><input type="file" multiple><span class="hint">Client email, PDF, screenshots</span></div>
+        </div>
+        <div class="err" id="n-err"></div>
+        <div style="margin-top:18px;display:flex;gap:10px">
+          <button class="btn btn-primary" onclick="submitNew()">Submit Complaint</button>
+          <button class="btn btn-secondary" onclick="initNew()">Reset</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- INVESTIGATIONS -->
+    <section id="view-investigations" class="hidden">
+      <div class="kpi-grid" id="inv-kpis"></div>
+      <div class="card"><h3>Complaints awaiting Root Cause Analysis <small>status Open / Investigating / Reopened</small></h3>
+        <div class="table-wrap"><table><thead><tr><th>CC No.</th><th>Publisher / Job</th><th>Stage</th><th>Severity</th><th>Age</th><th>Analyst</th><th>RCA Progress</th><th></th></tr></thead><tbody id="inv-body"></tbody></table></div></div>
+    </section>
+
+    <!-- CAPA -->
+    <section id="view-capa" class="hidden">
+      <div class="kpi-grid" id="capa-kpis"></div>
+      <div class="toolbar"><div class="filters"><select id="c-type"><option value="">All Types</option><option>Corrective</option><option>Preventive</option></select>
+        <select id="c-st"><option value="">All</option><option>Pending</option><option>Overdue</option><option>Done</option></select><select id="c-own"></select></div></div>
+      <div class="table-wrap"><table><thead><tr><th>CC No.</th><th>Type</th><th>Action</th><th>Owner</th><th>Due Date</th><th>Status</th><th>Verified</th><th></th></tr></thead><tbody id="capa-body"></tbody></table></div>
+    </section>
+
+    <!-- SLA -->
+    <section id="view-sla" class="hidden">
+      <div class="kpi-grid" id="sla-kpis"></div>
+      <div class="card"><h3>SLA Rules <small>from Administration → SLA</small></h3><div id="sla-rules" class="chips"></div></div>
+      <div class="table-wrap"><table><thead><tr><th>CC No.</th><th>Publisher</th><th>Severity</th><th>Received</th><th>Target Closure</th><th>Elapsed</th><th>SLA Usage</th><th>SLA Status</th></tr></thead><tbody id="sla-body"></tbody></table></div>
+    </section>
+
+    <!-- REPORTS -->
+    <section id="view-reports" class="hidden">
+      <div class="toolbar"><div class="filters"><select id="rp-pub"></select><input type="date" id="rp-from"><input type="date" id="rp-to"></div>
+        <button class="btn btn-secondary" onclick="exportCsv()">⬇ Export Report</button></div>
+      <div class="kpi-grid" id="rp-kpis"></div>
+      <div class="g2">
+        <div class="card"><h3>By Publisher</h3><div id="rp-pubbars"></div></div>
+        <div class="card"><h3>By Production Stage</h3><div id="rp-stage"></div></div>
+        <div class="card"><h3>Root Cause Categories (Pareto)</h3><div id="rp-rc"></div></div>
+        <div class="card"><h3>Employee / Role Involvement</h3><div id="rp-emp"></div></div>
+      </div>
+      <div class="card"><h3>Publisher Quality Scorecard</h3><div class="table-wrap"><table><thead><tr><th>Publisher</th><th>Active Jobs</th><th>Complaints</th><th>High</th><th>Open</th><th>Avg Days to Close</th><th>Repeat Issues</th><th>Rating</th></tr></thead><tbody id="rp-score"></tbody></table></div></div>
+    </section>
+
+    <!-- NOTIFICATIONS -->
+    <section id="view-notifications" class="hidden">
+      <div class="toolbar"><div class="filters"><select id="nt-f"><option value="">All</option><option value="u">Unread</option></select></div>
+        <button class="btn btn-secondary" onclick="notifs.forEach(n=>n.read=true);renderNotifs();badges()">Mark all as read</button></div>
+      <div class="card" id="nt-list"></div>
+    </section>
+
+    <!-- ADMIN -->
+    <section id="view-admin" class="hidden">
+      <div class="tabs" id="ad-tabs" style="margin:0 0 16px"></div>
+      <div id="ad-body"></div>
+    </section>
+  </main>
+</div>
+
+<!-- DETAIL DRAWER -->
+<div class="overlay" id="overlay" onclick="closeDrawer()"></div>
+<div class="drawer" id="drawer"><div class="drawer-head" id="dr-head"></div><div class="drawer-body" id="dr-body"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================================
+   SIMULATED cms_db  (in Flask these come from: GET /api/publishers,
+   /api/publishers/<id>/jobs, /api/employees)
+   ===================================================================== */
+const TODAY = new Date("2026-12-22");
+const db = {
+  publishers: [
+    {id:1,code:"ATI",name:"ATI",contact:"Rachel Moore",email:"rachel.moore@ati.example",region:"US"},
+    {id:2,code:"HK",name:"Human Kinetics",contact:"Mark Davis",email:"mdavis@hk.example",region:"US"},
+    {id:3,code:"HSP",name:"HSP",contact:"Laura Chen",email:"lchen@hsp.example",region:"UK"},
+    {id:4,code:"JBL",name:"Jones & Bartlett (JBL)",contact:"Kevin Price",email:"kprice@jbl.example",region:"US"},
+    {id:5,code:"ART",name:"Artech House",contact:"Sophie Grant",email:"sgrant@artech.example",region:"US"},
+    {id:6,code:"LWW",name:"LWW",contact:"Daniel Ross",email:"dross@lww.example",region:"US"},
+    {id:7,code:"ARC",name:"Archetype",contact:"Emma Hall",email:"ehall@archetype.example",region:"UK"},
+    {id:8,code:"KH",name:"KH",contact:"Peter Long",email:"plong@kh.example",region:"US"},
+    {id:9,code:"MAT",name:"Mattiolli",contact:"Giulia Rossi",email:"grossi@mattiolli.example",region:"EU"}
+  ],
+  jobs: [
+    {id:101,pub:1,no:"FNP-AGPCNP20",title:"Family Nurse Practitioner Review",author:"Multiple",isbn:"978-1-56533-201-4",pm:"Aravind K",pages:640,stage:"Copyediting",due:"2027-01-20"},
+    {id:102,pub:1,no:"ATI-MED-2041",title:"Medical-Surgical Nursing 11e",author:"ATI Team",isbn:"978-1-56533-310-3",pm:"Aravind K",pages:880,stage:"Typesetting",due:"2027-02-10"},
+    {id:103,pub:1,no:"ATI-NURS-1102",title:"Fundamentals for Nursing",author:"ATI Team",isbn:"978-1-56533-118-5",pm:"Madhu",pages:512,stage:"Indexing",due:"2027-01-05"},
+    {id:201,pub:2,no:"Larson-Meyer_1881",title:"Sports Nutrition for Vegetarians",author:"Larson-Meyer",isbn:"978-1-7182-1881-0",pm:"Maha",pages:320,stage:"Copyediting",due:"2027-01-15"},
+    {id:202,pub:2,no:"Kahanov_18878",title:"Athletic Training Clinical Skills",author:"Kahanov",isbn:"978-1-7182-1887-2",pm:"Maha",pages:410,stage:"Alt-text",due:"2026-12-30"},
+    {id:203,pub:2,no:"Murtha_190510",title:"Motor Learning Essentials",author:"Murtha",isbn:"978-1-7182-1905-1",pm:"Gaja",pages:290,stage:"Copyediting",due:"2027-01-28"},
+    {id:301,pub:3,no:"JDB_11-2_1894",title:"Journal of Dental Business 11(2)",author:"Various",isbn:"ISSN 2045-1894",pm:"Madhu",pages:96,stage:"Copyediting",due:"2026-12-28"},
+    {id:302,pub:3,no:"JDB_11-3_1901",title:"Journal of Dental Business 11(3)",author:"Various",isbn:"ISSN 2045-1894",pm:"Madhu",pages:104,stage:"Copyediting",due:"2027-02-02"},
+    {id:303,pub:3,no:"JDSMM_14-3_1910",title:"J. Dental Sleep Medicine 14(3)",author:"Various",isbn:"ISSN 2333-9756",pm:"Maha",pages:88,stage:"EPR",due:"2027-01-08"},
+    {id:401,pub:4,no:"OConnell_1879",title:"Emergency Care Ethics",author:"O'Connell",isbn:"978-1-284-18790-2",pm:"Karuna",pages:350,stage:"Alt-text",due:"2027-01-12"},
+    {id:402,pub:4,no:"Caroline_10E_1890",title:"Emergency Care in the Streets 10e",author:"Caroline",isbn:"978-1-284-18901-2",pm:"Karuna",pages:1980,stage:"Tagging-SF",due:"2027-03-01"},
+    {id:403,pub:4,no:"McCurley_1891",title:"Hazardous Materials Awareness",author:"McCurley",isbn:"978-1-284-18915-9",pm:"Karuna",pages:420,stage:"Alt-text",due:"2027-01-18"},
+    {id:404,pub:4,no:"NAEMSE_19042",title:"NAEMSE Instructor Course",author:"NAEMSE",isbn:"978-1-284-19042-1",pm:"Karuna",pages:560,stage:"Tagging-SF",due:"2027-02-14"},
+    {id:501,pub:5,no:"Zaidi_189320",title:"Radar Signal Processing",author:"Zaidi",isbn:"978-1-63081-932-0",pm:"Nandini",pages:450,stage:"Alt-text",due:"2027-01-25"},
+    {id:502,pub:5,no:"Waltz_190359",title:"Information Warfare 3e",author:"Waltz",isbn:"978-1-63081-035-9",pm:"Gaja",pages:390,stage:"Copyediting",due:"2027-01-30"},
+    {id:601,pub:6,no:"Kellar_ACSM_1885",title:"ACSM's Exercise Testing",author:"Kellar",isbn:"978-1-975-1885-3",pm:"Ramya",pages:720,stage:"Copyediting",due:"2027-02-20"},
+    {id:701,pub:7,no:"WaxResin_1899",title:"Wax & Resin Art Techniques",author:"Lee",isbn:"978-1-910-1899-4",pm:"Nandini",pages:208,stage:"Copyediting",due:"2027-01-10"},
+    {id:801,pub:8,no:"Daniel_190796",title:"Clinical Kinesiology",author:"Daniel",isbn:"978-1-7182-0796-2",pm:"Praveen S",pages:300,stage:"Tagging-SF",due:"2027-01-14"},
+    {id:901,pub:9,no:"AM_Dec2026_19835",title:"Architettura Moderna Dec 2026",author:"Various",isbn:"ISSN 1120-1983",pm:"Karuna",pages:140,stage:"Tagging-SF",due:"2026-12-31"}
+  ],
+  employees: [
+    {id:1,name:"Aravind K",role:"Quality Analyst",team:"QA"},{id:2,name:"Madhu",role:"Quality Analyst",team:"QA"},
+    {id:3,name:"Maha",role:"Project Manager",team:"PM"},{id:4,name:"Ramya",role:"Quality Analyst",team:"QA"},
+    {id:5,name:"Gaja",role:"Project Manager",team:"PM"},{id:6,name:"Nandini",role:"Project Manager",team:"PM"},
+    {id:7,name:"Karuna",role:"Project Manager",team:"PM"},{id:8,name:"Praveen S",role:"Team Lead",team:"Tagging"},
+    {id:9,name:"Suresh R",role:"Copyeditor",team:"Editorial"},{id:10,name:"Divya M",role:"Copyeditor",team:"Editorial"},
+    {id:11,name:"Kavin T",role:"Indexer",team:"Editorial"},{id:12,name:"Priya L",role:"Alt-text Writer",team:"Accessibility"},
+    {id:13,name:"Arun B",role:"Team Lead",team:"Editorial"},{id:14,name:"Lakshmi V",role:"Tagger",team:"Tagging"},
+    {id:15,name:"Admin User",role:"Administrator",team:"IT"},
+    {id:16,name:"Senthil M",role:"Team Manager",team:"Editorial"},{id:17,name:"Revathi S",role:"Team Manager",team:"Accessibility & Tagging"}
+  ]
+};
+/* ===== Quality Hub masters (qualityhub_db) ===== */
+const masters = {
+  stages:["Copyediting","Indexing","EPR","Alt-text","Tagging-SF","Typesetting","Proofreading"],
+  severities:["Low","Moderate","High"],
+  rootCauses:["Instruction missed","Oversight / Human error","Tool / Technical issue","Communication gap","Style inconsistency","Training gap","Client-side change"],
+  statuses:["Open","Investigating","CAPA Pending","Resolved","Reopened","Rejected"],
+  sla:{High:5,Moderate:10,Low:15}
+};
+const FLOW=["Open","Investigating","CAPA Pending","Resolved"];
+
+/* ===== Complaints (qh_complaint + qh_action + qh_comment + qh_status_history) ===== */
+let seq=0;
+function mk(date,job,stage,desc,sev,status,o={}){
+  seq++;const j=db.jobs.find(x=>x.id==job);
+  return Object.assign({id:seq,cc:"S4C-QH-2026-"+String(seq).padStart(4,"0"),date,pub:j.pub,job,stage,desc,sev,status,via:"Email",chapter:"",
+    rcCat:"",rc:"",impact:"",emps:[],analyst:"",closed:"",repeat:false,actions:[],comments:[],
+    history:[{at:date,by:j.pm,txt:"Complaint raised by PM"}]},o);
+}
+const A=(type,text,owner,due,done="",verified=false)=>({type,text,owner,due,done,verified});
+let complaints=[
+ mk("2026-08-18",101,"Copyediting","Per the most recent instructions, symbols were not updated in all chapters.","Moderate","Resolved",{rcCat:"Instruction missed",rc:"The initial comment insisted on old style; later instruction overlooked.",impact:"Client rework on 6 chapters",emps:["Suresh R"],analyst:"Aravind K",closed:"2026-08-27",
+   actions:[A("Corrective","Symbols updated across all chapters","Suresh R","2026-08-24","2026-08-23",true),A("Preventive","Review entire conversation log before CE starts","Arun B","2026-08-30","2026-08-27",true)]}),
+ mk("2026-08-12",103,"Indexing","HK has concerns about index entry names (author names inconsistent).","Moderate","Resolved",{rcCat:"Style inconsistency",rc:"Indexer used different name format than text.",impact:"Index re-check",emps:["Kavin T"],analyst:"Madhu",closed:"2026-08-20",
+   actions:[A("Corrective","Index names normalised","Kavin T","2026-08-18","2026-08-18",true)]}),
+ mk("2026-08-18",101,"Copyediting","Instructions indicated in specific comments were overlooked.","High","Resolved",{rcCat:"Oversight / Human error",rc:"Comment overlooked by copyeditor.",impact:"Client escalation",emps:["Divya M"],analyst:"Aravind K",closed:"2026-08-27",repeat:true,
+   actions:[A("Corrective","All comments applied and re-verified","Divya M","2026-08-22","2026-08-22",true),A("Preventive","Comment tracker checklist mandatory","Arun B","2026-09-05","2026-09-03",true)]}),
+ mk("2026-08-17",301,"Copyediting","Formatting mismatch in reference list.","High","Resolved",{rcCat:"Oversight / Human error",rc:"Checklist step skipped.",impact:"Delayed delivery by 2 days",emps:["Suresh R"],analyst:"Madhu",closed:"2026-08-27",
+   actions:[A("Corrective","Re-ran reference check","Suresh R","2026-08-21","2026-08-21",true),A("Preventive","Mandatory CE & QA sign-off","Madhu","2026-08-31","2026-08-29",true)]}),
+ mk("2026-09-04",302,"Copyediting","Client has provided few notes to follow; these were missed.","Moderate","Resolved",{rcCat:"Communication gap",rc:"Notes not forwarded to the team.",impact:"Corrections round",emps:["Arun B"],analyst:"Madhu",closed:"2026-09-04",
+   actions:[A("Corrective","Notes applied","Arun B","2026-09-04","2026-09-04",true)]}),
+ mk("2026-09-07",303,"EPR","A few checks required for EPR were skipped.","Low","Resolved",{rcCat:"Oversight / Human error",rc:"EPR checklist not followed.",impact:"Minor",emps:["Arun B"],analyst:"Maha",closed:"2026-09-09",
+   actions:[A("Corrective","EPR checks redone","Arun B","2026-09-09","2026-09-09",true)]}),
+ mk("2026-09-03",401,"Alt-text","JBL raised concerns that the alt-text is missing DEIB context.","High","CAPA Pending",{rcCat:"Training gap",rc:"Guideline update on DEIB missed by writer.",impact:"Accessibility non-compliance",emps:["Priya L"],analyst:"Maha",
+   actions:[A("Corrective","Update all alt-text entries","Priya L","2026-12-15"),A("Preventive","Mandatory DEIB alt-text training","Maha","2027-01-10")]}),
+ mk("2026-09-09",501,"Alt-text","3. Mismatch between figure and alt text in Ch 5.","High","Resolved",{rcCat:"Tool / Technical issue",rc:"Figure IDs shuffled by tool.",impact:"Re-delivery",emps:["Priya L"],analyst:"Nandini",closed:"2026-09-25",
+   actions:[A("Corrective","Reported to tool dev team; fixed","Priya L","2026-09-20","2026-09-22",true)]}),
+ mk("2026-09-21",201,"Copyediting","Editing and layout could have been better.","High","Resolved",{rcCat:"Style inconsistency",rc:"Layout not checked after edits.",impact:"Client dissatisfaction",emps:["Divya M"],analyst:"Maha",closed:"2026-10-03",
+   actions:[A("Corrective","All corrections applied","Divya M","2026-09-28","2026-09-28",true),A("Preventive","Additional layout checkpoint","Arun B","2026-10-05","2026-10-03",true)]}),
+ mk("2026-09-25",202,"Alt-text","Posterior-view images alt-text are not there.","Moderate","Investigating",{emps:["Priya L"],analyst:"Maha",rc:"Images captured from unfamiliar angles were skipped."}),
+ mk("2026-10-14",601,"Copyediting","Credit lines were copyedited during CE.","High","Resolved",{rcCat:"Oversight / Human error",rc:"Credit lines inadvertently edited.",impact:"Legal risk",emps:["Suresh R"],analyst:"Ramya",closed:"2026-10-15",repeat:true,
+   actions:[A("Corrective","Credit lines restored","Suresh R","2026-10-15","2026-10-15",true),A("Preventive","Checkpoint added in CE checklist","Ramya","2026-10-25","2026-10-24",true)]}),
+ mk("2026-11-03",502,"Copyediting","Inconsistency in heading numbers.","Moderate","CAPA Pending",{rcCat:"Style inconsistency",rc:"Styling oversight during copyedit.",impact:"Re-check all chapters",emps:["Divya M"],analyst:"Gaja",
+   actions:[A("Corrective","Editorial team to review all chapters","Divya M","2026-12-10"),A("Preventive","Heading numbering macro","Arun B","2027-01-05")]}),
+ mk("2026-11-23",502,"Copyediting","Style, formatting, and consistency issues in Ch 7–9.","Moderate","Investigating",{analyst:"Nandini",emps:["Suresh R"]}),
+ mk("2026-11-23",402,"Tagging-SF","Images are placed two times in the SF file.","Moderate","Open",{analyst:"Karuna"}),
+ mk("2026-11-27",403,"Alt-text","We have received the PPT corrections; not all were applied.","High","Open",{}),
+ mk("2026-11-27",701,"Copyediting","Terms should be consistent throughout.","Moderate","Investigating",{analyst:"Nandini",emps:["Divya M"],rcCat:"Style inconsistency"}),
+ mk("2026-11-30",801,"Tagging-SF","Tagging-SF were tagged on the wrong schedule.","Moderate","Open",{analyst:"Praveen S",emps:["Lakshmi V"]}),
+ mk("2026-12-03",404,"Tagging-SF","Values not set in superscript.","Moderate","Reopened",{analyst:"Karuna",emps:["Lakshmi V"],rc:"Tagger missed superscript style."}),
+ mk("2026-12-04",203,"Copyediting","Query on abbreviations not resolved.","Low","Open",{}),
+ mk("2026-12-05",901,"Tagging-SF","AM_19835 — InDesign file not available in PageMajik; due today.","High","Open",{analyst:"Karuna"}),
+ mk("2026-12-18",102,"Typesetting","Running heads incorrect in Ch 12.","Moderate","Open",{}),
+ mk("2026-07-10",201,"Copyediting","Unwanted changes to author voice.","Low","Rejected",{analyst:"Maha",rc:"Changes were per house style; client agreed."})
+];
+let notifs=[
+ {ic:"🔴",cls:"bad",t:"SLA breached: S4C-QH-2026-0020 (High) — Mattiolli",at:"22 Dec 2026, 09:10",read:false,cc:20},
+ {ic:"⏰",cls:"warn",t:"CAPA overdue: 'Update all alt-text entries' owned by Priya L",at:"21 Dec 2026, 18:00",read:false,cc:7},
+ {ic:"🆕",cls:"ok",t:"New complaint S4C-QH-2026-0021 raised for ATI-MED-2041",at:"18 Dec 2026, 11:42",read:false,cc:21},
+ {ic:"🔁",cls:"bad",t:"S4C-QH-2026-0018 reopened by client (NAEMSE_19042)",at:"15 Dec 2026, 16:05",read:false,cc:18},
+ {ic:"💬",cls:"neutral",t:"Gaja commented on S4C-QH-2026-0012",at:"12 Dec 2026, 10:20",read:true,cc:12},
+ {ic:"✅",cls:"ok",t:"S4C-QH-2026-0011 resolved by Ramya",at:"15 Oct 2026, 17:30",read:true,cc:11}
+];
+complaints[11].comments.push({by:"Gaja",at:"12 Dec 2026, 10:20",txt:"Macro is ready for testing; will roll out next week."});
+
+/* ===== HELPERS ===== */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const pub=id=>db.publishers.find(p=>p.id==id)||{};
+const job=id=>db.jobs.find(j=>j.id==id)||{};
+const fmt=d=>d?new Date(d).toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"}):"—";
+const days=(a,b=TODAY)=>Math.round((new Date(b)-new Date(a))/864e5);
+const iso=d=>d.toISOString().slice(0,10);
+const sevP=s=>`<span class="pill sev-${s}">${s}</span>`;
+const stP=s=>`<span class="pill st-${s.split(" ")[0]}">${s}</span>`;
+const opts=(arr,first)=>(first!=null?`<option value="">${first}</option>`:"")+arr.map(a=>typeof a=="object"?`<option value="${a.v}">${esc(a.t)}</option>`:`<option>${esc(a)}</option>`).join("");
+const pubOpts=f=>opts(db.publishers.map(p=>({v:p.id,t:p.name})),f);
+const empOpts=(f,filter)=>opts(db.employees.filter(filter||(()=>1)).map(e=>({v:e.name,t:`${e.name} — ${e.role}`})),f);
+const isOpen=c=>!["Resolved","Rejected"].includes(c.status);
+const me=()=>$("me").value;
+const myRole=()=>(db.employees.find(e=>e.name==me())||{}).role||"";
+const canIntake=()=>["Project Manager","Team Manager","Administrator"].includes(myRole());
+const canQA=()=>["Quality Analyst","Administrator"].includes(myRole());
+const canMove=to=>to=="Reopened"?(canIntake()||canQA()):canQA();
+const canDone=a=>canQA()||a.owner==me();
+function capaBtn(a,cid,i){if(!a.done)return canDone(a)?`<button class="btn btn-sm btn-secondary" onclick="markDone(${cid},${i})">Mark done</button>`:`<span class="hint">🔒 owner/QA</span>`;
+  if(!a.verified)return canQA()?`<button class="btn btn-sm btn-secondary" onclick="verify(${cid},${i})">Verify</button>`:`<span class="hint">Awaiting QA verify</span>`;return ""}
+const deny=m=>(toast("🔒 "+m),true);
+const now=()=>TODAY.toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"})+", "+new Date().toTimeString().slice(0,5);
+function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(t._t);t._t=setTimeout(()=>t.style.display="none",2400)}
+function bars(el,obj,color){const e=Object.entries(obj).sort((a,b)=>b[1]-a[1]);const max=Math.max(1,...e.map(x=>x[1]));
+  $(el).innerHTML=e.map(([k,v])=>`<div class="bar-row"><div class="nm" title="${esc(k)}">${esc(k)}</div><div class="tr"><div class="fl" style="width:${v/max*100}%;${color?`background:${color(k)}`:""}"></div></div><div class="n">${v}</div></div>`).join("")||`<div class="empty">No data</div>`}
+const count=(arr,f)=>arr.reduce((o,x)=>{[].concat(f(x)).forEach(k=>{if(k)o[k]=(o[k]||0)+1});return o},{});
+const sevColor=k=>({High:"#dc2626",Moderate:"#d97706",Low:"#0284c7"}[k]);
+const stColor=k=>({Open:"#dc2626",Investigating:"#d97706","CAPA Pending":"#7c3aed",Resolved:"#16a34a",Reopened:"#e11d48",Rejected:"#94a3b8"}[k]);
+function slaInfo(c){const tgt=masters.sla[c.sev];const el=days(c.date,c.closed||TODAY);const pct=Math.round(el/tgt*100);
+  const target=new Date(c.date);target.setDate(target.getDate()+tgt);
+  let st=c.closed?(el<=tgt?"Met":"Missed"):(pct>=100?"Breached":pct>=75?"At Risk":"On Track");
+  if(c.status=="Rejected")st="N/A";
+  return {tgt,el,pct,target:iso(target),st,cls:{Met:"ok","On Track":"ok","At Risk":"warn",Breached:"bad",Missed:"bad","N/A":"neutral"}[st]}}
+function capaState(a){return a.done?"Done":(a.due&&new Date(a.due)<TODAY?"Overdue":"Pending")}
+function visible(c){const r=myRole(),m=me();
+  if(["Administrator","Team Manager"].includes(r))return true;
+  if(r=="Quality Analyst")return c.analyst==m;
+  if(r=="Project Manager")return c.raisedBy==m||job(c.job).pm==m;
+  return c.emps.includes(m)||c.actions.some(a=>a.owner==m);}
+const mine=()=>complaints.filter(visible);
+function scopeText(){const r=myRole();return {"Administrator":"all complaints","Team Manager":"all complaints (you assign analysts)","Quality Analyst":"complaints assigned to you as analyst","Project Manager":"complaints on your jobs / raised by you"}[r]||"complaints where you are tagged or own an action"}
+const allActions=()=>mine().flatMap(c=>c.actions.map((a,i)=>({...a,c,i})));
+function kpis(el,list){$(el).innerHTML=list.map(([l,v,col,sub])=>`<div class="card"><div class="kpi-label">${l}</div><div class="kpi-value" style="color:${col||"inherit"}">${v}</div>${sub?`<div class="kpi-sub">${sub}</div>`:""}</div>`).join("")}
+
+/* ===== NAV ===== */
+const TITLES={dashboard:"Dashboard",register:"Complaint Register",new:"New Complaint",investigations:"Investigations",capa:"CAPA Tracker",sla:"SLA Monitor",reports:"Reports & Analytics",notifications:"Notifications",admin:"Administration"};
+const RENDER={dashboard:renderDash,register:renderRegister,new:initNew,investigations:renderInv,capa:renderCapa,sla:renderSla,reports:renderReports,notifications:renderNotifs,admin:renderAdmin};
+let view="dashboard";
+function go(v){view=v;
+  document.querySelectorAll(".nav-item").forEach(n=>n.classList.toggle("active",n.dataset.v==v));
+  document.querySelectorAll(".content>section").forEach(s=>s.classList.toggle("hidden",s.id!="view-"+v));
+  $("page-title").textContent=TITLES[v];RENDER[v]();}
+document.querySelectorAll(".nav-item").forEach(n=>n.onclick=()=>go(n.dataset.v));
+function refresh(){badges();RENDER[view]();}
+function badges(){
+  const set=(id,n)=>{$(id).textContent=n;$(id).classList.toggle("hidden",!n)};
+  set("nb-inv",mine().filter(c=>["Open","Investigating","Reopened"].includes(c.status)).length);
+  set("nb-sla",mine().filter(c=>isOpen(c)&&slaInfo(c).st=="Breached").length);
+  set("nb-notif",notifs.filter(n=>!n.read).length);
+}
+
+/* ===== DASHBOARD ===== */
+function renderDash(){
+  const open=mine().filter(isOpen),res=mine().filter(c=>c.status=="Resolved");
+  const avg=res.length?(res.reduce((s,c)=>s+days(c.date,c.closed),0)/res.length).toFixed(1):0;
+  const breached=open.filter(c=>slaInfo(c).st=="Breached").length;
+  const overdue=allActions().filter(a=>capaState(a)=="Overdue").length;
+  kpis("dash-kpis",[["Total Complaints",mine().length,null,"since Jul 2026"],["Open / In progress",open.length,"var(--warning)"],
+    ["Resolved",res.length,"var(--success)"],["High Severity (open)",open.filter(c=>c.sev=="High").length,"var(--danger)"],
+    ["Avg Days to Close",avg,"var(--info)"],["SLA Breached",breached,"var(--danger)"],["Overdue CAPA",overdue,"var(--purple)"]]);
+  // trend
+  const months=[];for(let i=5;i>=0;i--){const d=new Date(TODAY.getFullYear(),TODAY.getMonth()-i,1);months.push([d.toISOString().slice(0,7),d.toLocaleString("en",{month:"short"})])}
+  const cnt=months.map(([k])=>mine().filter(c=>c.date.startsWith(k)).length);const mx=Math.max(1,...cnt);
+  $("dash-trend").innerHTML=`<div class="cols">${cnt.map(n=>`<div class="c"><b>${n}</b><div style="height:${n/mx*130}px"></div></div>`).join("")}</div><div class="xl">${months.map(m=>`<span>${m[1]}</span>`).join("")}</div>`;
+  bars("dash-sev",count(complaints,c=>c.sev),sevColor);bars("dash-status",count(complaints,c=>c.status),stColor);
+  $("dash-recent").innerHTML=`<table><tbody>${mine().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,6).map(c=>`<tr class="click" onclick="openDrawer(${c.id})"><td><b>${c.cc}</b><br><span class="hint">${fmt(c.date)}</span></td><td>${esc(pub(c.pub).code)} · <code>${esc(job(c.job).no)}</code><div class="clip hint">${esc(c.desc)}</div></td><td>${sevP(c.sev)}<br>${stP(c.status)}</td></tr>`).join("")}</tbody></table>`;
+  const attn=[...open.filter(c=>["Breached","At Risk"].includes(slaInfo(c).st)).map(c=>({id:c.id,html:`<b>${c.cc}</b> — SLA ${slaInfo(c).st} (${slaInfo(c).el}/${slaInfo(c).tgt} days)<div class="hint">${esc(pub(c.pub).name)} · ${esc(c.desc)}</div>`,cls:slaInfo(c).cls})),
+    ...allActions().filter(a=>capaState(a)=="Overdue").map(a=>({id:a.c.id,html:`<b>${a.c.cc}</b> — ${a.type} action overdue since ${fmt(a.due)}<div class="hint">${esc(a.text)} · ${esc(a.owner)}</div>`,cls:"warn"}))];
+  $("dash-attn").innerHTML=attn.map(x=>`<div class="note click" style="cursor:pointer;border-left:3px solid ${x.cls=="bad"?"#dc2626":"#d97706"}" onclick="openDrawer(${x.id})">${x.html}</div>`).join("")||`<div class="empty">All good 🎉</div>`;
+}
+
+/* ===== REGISTER ===== */
+function initRegisterFilters(){
+  $("r-pub").innerHTML=pubOpts("All Publishers");$("r-stage").innerHTML=opts(masters.stages,"All Stages");
+  $("r-sev").innerHTML=opts(masters.severities,"All Severity");$("r-st").innerHTML=opts(masters.statuses,"All Statuses");
+  ["r-q","r-pub","r-stage","r-sev","r-st","r-wide"].forEach(i=>$(i).oninput=renderRegister);
+}
+function regFiltered(){const q=$("r-q").value.toLowerCase();
+  return mine().filter(c=>(!$("r-pub").value||c.pub==$("r-pub").value)&&(!$("r-stage").value||c.stage==$("r-stage").value)
+    &&(!$("r-sev").value||c.sev==$("r-sev").value)&&(!$("r-st").value||c.status==$("r-st").value)
+    &&(!q||(c.cc+job(c.job).no+c.desc).toLowerCase().includes(q))).sort((a,b)=>b.date.localeCompare(a.date))}
+function renderRegister(){
+  const wide=$("r-wide").checked,r=regFiltered();$("r-wrap").classList.toggle("wide",wide);
+  const cols=wide?["CC No.","Received","Publisher","Job Number","Stage","Description","Severity","Root Cause","Impact","Corrective Action","Preventive Action","Employee","Status","Closure Date","Analysed by"]
+                 :["CC No.","Received","Publisher","Job Number","Stage","Description","Severity","Status","SLA","Analyst"];
+  $("r-head").innerHTML=`<tr>${cols.map(c=>`<th>${c}</th>`).join("")}</tr>`;
+  $("r-body").innerHTML=r.map(c=>{const s=slaInfo(c);const base=`<td><b>${c.cc}</b>${c.repeat?' <span class="pill bad">Repeat</span>':""}</td><td>${fmt(c.date)}</td><td>${esc(pub(c.pub).name)}</td><td><code>${esc(job(c.job).no)}</code></td><td>${c.stage}</td>`;
+    return `<tr class="click" onclick="openDrawer(${c.id})">${base}`+(wide?
+      `<td>${esc(c.desc)}</td><td>${sevP(c.sev)}</td><td>${esc(c.rc)||"-"}</td><td>${esc(c.impact)||"-"}</td><td>${esc(c.actions.filter(a=>a.type=="Corrective").map(a=>a.text).join("; "))||"-"}</td><td>${esc(c.actions.filter(a=>a.type=="Preventive").map(a=>a.text).join("; "))||"-"}</td><td>${esc(c.emps.join(", "))||"-"}</td><td>${stP(c.status)}</td><td>${fmt(c.closed)}</td><td>${esc(c.analyst)||"-"}</td>`
+     :`<td><div class="clip" title="${esc(c.desc)}">${esc(c.desc)}</div></td><td>${sevP(c.sev)}</td><td>${stP(c.status)}</td><td><span class="pill ${s.cls}">${s.st}</span></td><td>${esc(c.analyst)||'<span class="hint">Unassigned</span>'}</td>`)+`</tr>`}).join("")||`<tr><td colspan="15" class="empty">No complaints match the filters</td></tr>`;
+  $("r-count").textContent=`Showing ${r.length} of ${mine().length} complaints · 👤 ${me()} sees ${scopeText()} · click a row to open`;
+}
+function exportCsv(){
+  const h=["CC No","Received","Publisher","Job","Stage","Description","Severity","Root Cause Category","Root Cause","Impact","Corrective","Preventive","Employees","Status","Closure","Analysed by","SLA"];
+  const rows=mine().map(c=>[c.cc,c.date,pub(c.pub).name,job(c.job).no,c.stage,c.desc,c.sev,c.rcCat,c.rc,c.impact,c.actions.filter(a=>a.type=="Corrective").map(a=>a.text).join("; "),c.actions.filter(a=>a.type=="Preventive").map(a=>a.text).join("; "),c.emps.join(", "),c.status,c.closed,c.analyst,slaInfo(c).st]);
+  const csv=[h,...rows].map(r=>r.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="quality_hub_register.csv";a.click();toast("Exported "+rows.length+" rows");
+}
+
+/* ===== NEW COMPLAINT ===== */
+let newEmps=[];
+function initNew(){
+  $("n-cc").value="S4C-QH-2026-"+String(seq+1).padStart(4,"0");$("n-date").value=iso(TODAY);
+  $("n-pub").innerHTML=pubOpts("-- Select Publisher --");$("n-job").innerHTML=`<option value="">-- Select Publisher First --</option>`;$("n-job").disabled=true;
+  $("n-stage").innerHTML=opts(masters.stages,"-- Select Stage --");$("n-sev").innerHTML=opts(masters.severities,"-- Select --");
+  $("n-emp").innerHTML=empOpts("-- Add employee --",e=>!["Project Manager","Administrator"].includes(e.role));
+  $("n-analyst").innerHTML=empOpts("-- Unassigned --",e=>["Quality Analyst","Project Manager","Team Lead"].includes(e.role));
+  ["n-desc","n-ch","n-contact"].forEach(i=>$(i).value="");$("n-jobinfo").classList.add("hidden");$("n-err").textContent="";$("n-slahint").textContent="";
+  $("n-jobhint").textContent="Only jobs of the selected publisher are shown.";newEmps=[];renderNewEmps();
+}
+$("n-pub").onchange=e=>{  // ★ Publisher → Job cascade (Flask: GET /api/publishers/<id>/jobs)
+  const p=e.target.value,jobs=db.jobs.filter(j=>j.pub==p);
+  $("n-job").disabled=!p;$("n-jobinfo").classList.add("hidden");
+  $("n-job").innerHTML=p?`<option value="">-- Select Job (${jobs.length}) --</option>`+jobs.map(j=>`<option value="${j.id}">${esc(j.no)} — ${esc(j.title)}</option>`).join(""):`<option value="">-- Select Publisher First --</option>`;
+  $("n-jobhint").textContent=p?`${jobs.length} active job(s) for ${pub(p).name} in cms_db`:"Only jobs of the selected publisher are shown.";
+  $("n-contact").value=p?`${pub(p).contact} <${pub(p).email}>`:"";
+};
+$("n-job").onchange=e=>{  // ★ auto-fill job details from cms_db
+  const j=job(e.target.value),box=$("n-jobinfo");if(!e.target.value){box.classList.add("hidden");return}
+  const prev=complaints.filter(c=>c.job==j.id).length;
+  box.innerHTML=[["Title",j.title],["Author",j.author],["ISBN / ISSN",j.isbn],["Project Manager",j.pm],["Current Stage",j.stage],["Pages",j.pages],["Job Due",fmt(j.due)],
+    ["Previous Complaints",prev?`<span class="pill bad">${prev} on this job</span>`:'<span class="pill ok">None</span>']].map(([k,v])=>`<div><b>${k}</b>${typeof v=="string"&&v.startsWith("<span")?v:esc(v)}</div>`).join("");
+  box.classList.remove("hidden");$("n-stage").value=j.stage;
+};
+$("n-sev").onchange=e=>$("n-slahint").textContent=e.target.value?`SLA: close within ${masters.sla[e.target.value]} days`:"";
+$("n-emp").onchange=e=>{if(e.target.value&&!newEmps.includes(e.target.value))newEmps.push(e.target.value);e.target.value="";renderNewEmps()};
+function renderNewEmps(){$("n-emps").innerHTML=newEmps.map((x,i)=>`<span>${esc(x)}<i onclick="newEmps.splice(${i},1);renderNewEmps()">×</i></span>`).join("")}
+function submitNew(){
+  if(!canIntake()){$("n-err").textContent=`Only a PM or Team Manager can raise a complaint (you are ${myRole()}). Switch user at bottom-left.`;return}
+  const req={Publisher:$("n-pub").value,"Job Number":$("n-job").value,Stage:$("n-stage").value,Severity:$("n-sev").value,Description:$("n-desc").value.trim()};
+  const miss=Object.keys(req).filter(k=>!req[k]);if(miss.length){$("n-err").textContent="Please fill: "+miss.join(", ");return}
+  const repeat=complaints.some(c=>c.job==+req["Job Number"]&&c.stage==req.Stage);
+  const c=mk($("n-date").value,+req["Job Number"],req.Stage,req.Description,req.Severity,"Open",{raisedBy:me(),via:$("n-via").value,chapter:$("n-ch").value,emps:[...newEmps],analyst:$("n-analyst").value,repeat});
+  c.history=[{at:now(),by:me(),txt:"Complaint raised by "+me()}];
+  if(c.analyst)c.history.push({at:now(),by:me(),txt:"Assigned to analyst "+c.analyst});
+  complaints.push(c);notifs.unshift({ic:"🆕",cls:"ok",t:`New complaint ${c.cc} raised for ${job(c.job).no}`,at:now(),read:false,cc:c.id});
+  toast(c.cc+" raised"+(repeat?" — flagged as repeat issue":""));badges();go("register");openDrawer(c.id);
+}
+
+/* ===== DETAIL DRAWER ===== */
+let drId=null,drTab="details";
+function openDrawer(id){drId=id;drTab="details";renderDrawer();$("drawer").classList.add("open");$("overlay").style.display="block"}
+function closeDrawer(){$("drawer").classList.remove("open");$("overlay").style.display="none";refresh()}
+function renderDrawer(){
+  const c=complaints.find(x=>x.id==drId),j=job(c.job),p=pub(c.pub),s=slaInfo(c);
+  const next={Open:["Investigating","Rejected"],Investigating:["CAPA Pending","Rejected"],"CAPA Pending":["Resolved"],Resolved:["Reopened"],Reopened:["Investigating"],Rejected:["Reopened"]}[c.status]||[];
+  const ci=FLOW.indexOf(c.status);
+  const tab=(k,l)=>`<div class="${drTab==k?"active":""}" onclick="drTab='${k}';renderDrawer()">${l}</div>`;
+  $("dr-head").innerHTML=`<div style="display:flex;justify-content:space-between;align-items:start">
+    <div><div style="font-size:18px;font-weight:700">${c.cc} ${stP(c.status)} ${sevP(c.sev)} ${c.repeat?'<span class="pill bad">Repeat</span>':""}</div>
+      <div class="hint" style="font-size:13px;margin-top:4px">${esc(p.name)} · <code>${esc(j.no)}</code> · ${c.stage} · SLA <span class="pill ${s.cls}">${s.st}</span></div></div>
+    <button class="btn btn-secondary btn-sm" onclick="closeDrawer()">✕</button></div>
+    <div class="flow">${FLOW.map((f,i)=>`<span class="${ci>i?"done":ci==i?"cur":""}">${f}</span>`).join("")}${["Reopened","Rejected"].includes(c.status)?`<span class="cur">${c.status}</span>`:""}</div>
+    <div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap">${next.filter(canMove).map(n=>`<button class="btn btn-sm ${n=="Rejected"?"btn-danger":"btn-primary"}" onclick="moveStatus('${n}')">→ ${n}</button>`).join("")}</div>
+    <div class="err" id="dr-err"></div>
+    <div class="tabs">${tab("details","Details")}${tab("job","Job Info (cms_db)")}${tab("rca","Root Cause")}${tab("capa",`CAPA (${c.actions.length})`)}${tab("comments",`Comments (${c.comments.length})`)}${tab("history","History")}</div>`;
+  let b="";
+  if(drTab=="details"){const ed=canIntake()&&c.status!="Resolved";
+    b=`<div class="note" style="margin-bottom:14px">${ed?`✏️ You (<b>${esc(me())}</b> · ${esc(myRole())}) can edit these fields — filled by <b>PM / Team Manager</b>.`
+      :`🔒 Read-only for ${esc(myRole())}. These fields are filled by <b>PM / Team Manager</b>.`}</div>
+    <div class="kv"><b>Received</b><span>${ed?`<input type="date" id="de-date" value="${c.date}" style="padding:5px"> <select id="de-via" style="padding:5px">${opts(["Email","Client Portal","Phone Call","Meeting"])}</select>`:`${fmt(c.date)} via ${c.via}`}</span>
+    <b>Publisher</b><span>${esc(p.name)}</span><b>Client Contact</b><span>${esc(p.contact)} · ${esc(p.email)} <span class="hint">(auto)</span></span>
+    <b>Job Number</b><span><code>${esc(j.no)}</code></span>
+    <b>Production Stage</b><span>${ed?`<select id="de-stage" style="padding:5px">${opts(masters.stages)}</select>`:c.stage}</span>
+    <b>Chapter / Pages</b><span>${ed?`<input id="de-ch" value="${esc(c.chapter)}" style="padding:5px;width:100%">`:esc(c.chapter)||"—"}</span>
+    <b>Severity</b><span>${ed?`<select id="de-sev" style="padding:5px">${opts(masters.severities)}</select>`:sevP(c.sev)} <span class="hint">(SLA ${s.tgt} days, target ${fmt(s.target)})</span></span>
+    <b>Description</b><span>${ed?`<textarea id="de-desc" rows="3" style="width:100%">${esc(c.desc)}</textarea>`:esc(c.desc)}</span>
+    <b>Employees</b><span>${ed?`<select id="de-emp" style="padding:5px">${empOpts("-- Add employee --",e=>!["Project Manager","Team Manager","Administrator"].includes(e.role))}</select><div class="chips" id="de-emps" style="margin-top:6px"></div>`:esc(c.emps.join(", "))||"—"}</span>
+    <b>Analyst</b><span>${ed?`<select id="de-an" style="padding:5px">${empOpts("-- Unassigned --",e=>["Quality Analyst","Team Lead"].includes(e.role))}</select>`:esc(c.analyst)||"Unassigned"}</span>
+    <b>Raised by</b><span>${esc(c.raisedBy||j.pm)}</span>
+    <b>Closure Date</b><span>${fmt(c.closed)} <span class="hint">(auto on Resolved)</span></span></div>
+    ${ed?`<button class="btn btn-primary" style="margin-top:16px" onclick="saveDetails()">Save Details</button>`:""}`}
+  if(drTab=="job")b=`<div class="kv"><b>Job Number</b><span><code>${esc(j.no)}</code></span><b>Title</b><span>${esc(j.title)}</span><b>Author</b><span>${esc(j.author)}</span><b>ISBN / ISSN</b><span>${esc(j.isbn)}</span>
+    <b>Project Manager</b><span>${esc(j.pm)}</span><b>Current Stage</b><span>${esc(j.stage)}</span><b>Pages</b><span>${j.pages}</span><b>Job Due</b><span>${fmt(j.due)}</span></div>
+    <h3 style="margin-top:20px;font-size:14px">Other complaints on this job</h3>${complaints.filter(x=>x.job==c.job&&x.id!=c.id).map(x=>`<div class="note" style="cursor:pointer" onclick="openDrawer(${x.id})"><b>${x.cc}</b> ${stP(x.status)} — ${esc(x.desc)}</div>`).join("")||'<div class="hint">None</div>'}`;
+  const qaEd=canQA()&&!["Resolved","Rejected"].includes(c.status);
+  const lockNote=what=>qaEd?`<div class="note" style="margin-bottom:14px">✏️ You (<b>${esc(me())}</b> · ${esc(myRole())}) can edit the ${what} — filled by <b>QA Analyst</b>.</div>`
+    :`<div class="note" style="margin-bottom:14px">🔒 Read-only for ${esc(myRole())}. The ${what} is filled by <b>QA Analyst</b>${canQA()?" (locked after Resolved/Rejected)":""}.</div>`;
+  if(drTab=="rca")b=lockNote("root cause analysis")+(qaEd?`<div class="form-grid" style="grid-template-columns:1fr 1fr">
+    <div class="form-group"><label>Root Cause Category</label><select id="dr-rccat">${opts(masters.rootCauses,"-- Select --")}</select></div>
+    <div class="form-group"><label>Repeat Issue?</label><select id="dr-rep"><option value="0">No</option><option value="1">Yes</option></select></div>
+    <div class="form-group full"><label>Root Cause Analysis</label><textarea id="dr-rc" rows="4">${esc(c.rc)}</textarea></div>
+    <div class="form-group full"><label>Impact</label><textarea id="dr-imp" rows="3">${esc(c.impact)}</textarea></div></div>
+    <button class="btn btn-primary" style="margin-top:12px" onclick="saveRca()">Save Analysis</button>`
+    :`<div class="kv"><b>Root Cause Category</b><span>${esc(c.rcCat)||"—"}</span><b>Repeat Issue?</b><span>${c.repeat?'<span class="pill bad">Yes</span>':"No"}</span>
+    <b>Root Cause Analysis</b><span>${esc(c.rc)||"—"}</span><b>Impact</b><span>${esc(c.impact)||"—"}</span><b>Analysed by</b><span>${esc(c.analyst)||"—"}</span></div>`);
+  if(drTab=="capa")b=lockNote("CAPA plan")+`<div class="hint" style="margin-bottom:8px">Action owner can mark their own action done · QA Analyst verifies effectiveness</div>
+    <table><thead><tr><th>Type</th><th>Action</th><th>Owner</th><th>Due</th><th>Status</th><th></th></tr></thead><tbody>${c.actions.map((a,i)=>{const st=capaState(a);
+    return `<tr><td><span class="pill ${a.type=="Corrective"?"st-Investigating":"st-CAPA"}">${a.type}</span></td><td>${esc(a.text)}</td><td>${esc(a.owner)}</td><td>${fmt(a.due)}</td>
+    <td><span class="pill ${st=="Done"?"ok":st=="Overdue"?"bad":"warn"}">${st}</span>${a.verified?' <span class="pill ok">✔ Verified</span>':""}</td>
+    <td>${capaBtn(a,c.id,i)}</td></tr>`}).join("")||`<tr><td colspan="6" class="empty">No CAPA actions yet</td></tr>`}</tbody></table>
+    ${qaEd?`<div class="form-grid" style="margin-top:16px"><div class="form-group"><label>Type</label><select id="a-type"><option>Corrective</option><option>Preventive</option></select></div>
+    <div class="form-group"><label>Owner</label><select id="a-own">${empOpts()}</select></div><div class="form-group"><label>Due Date</label><input type="date" id="a-due"></div>
+    <div class="form-group full"><label>Action</label><textarea id="a-text" rows="2"></textarea></div></div>
+    <button class="btn btn-primary" style="margin-top:10px" onclick="addAction()">＋ Add Action</button>`:""}`;
+  if(drTab=="comments")b=c.comments.map(m=>`<div class="note"><b>${esc(m.by)}</b> <small>${m.at}</small><div>${esc(m.txt)}</div></div>`).join("")+
+    `<textarea id="cm" rows="3" style="width:100%;margin-top:6px" placeholder="Write a comment..."></textarea><button class="btn btn-primary btn-sm" style="margin-top:8px" onclick="addComment()">Post Comment</button>`;
+  if(drTab=="history")b=`<div class="timeline">${[...c.history].reverse().map(h=>`<div>${esc(h.txt)}<small>${esc(h.by)} · ${h.at}</small></div>`).join("")}</div>`;
+  $("dr-body").innerHTML=b;
+  if($("de-sev")){$("de-via").value=c.via;$("de-stage").value=c.stage;$("de-sev").value=c.sev;$("de-an").value=c.analyst;
+    deEmps=[...c.emps];renderDeEmps();$("de-emp").onchange=e=>{if(e.target.value&&!deEmps.includes(e.target.value))deEmps.push(e.target.value);e.target.value="";renderDeEmps()}}
+  if($("dr-rccat")){$("dr-rccat").value=c.rcCat;$("dr-rep").value=c.repeat?1:0}
+}
+const cur=()=>complaints.find(x=>x.id==drId);
+let deEmps=[];
+function renderDeEmps(){$("de-emps").innerHTML=deEmps.map((x,i)=>`<span>${esc(x)}<i onclick="deEmps.splice(${i},1);renderDeEmps()">×</i></span>`).join("")}
+function saveDetails(){const c=cur(),ch=[];
+  const set=(k,v,l)=>{if(String(c[k])!=String(v)){ch.push(`${l}: ${c[k]||"—"} → ${v||"—"}`);c[k]=v}};
+  set("date",$("de-date").value,"Received");set("via",$("de-via").value,"Via");set("stage",$("de-stage").value,"Stage");
+  set("chapter",$("de-ch").value.trim(),"Chapter");set("sev",$("de-sev").value,"Severity");set("desc",$("de-desc").value.trim(),"Description");
+  set("analyst",$("de-an").value,"Analyst");
+  if(deEmps.join()!=c.emps.join()){ch.push("Employees: "+(deEmps.join(", ")||"—"));c.emps=[...deEmps]}
+  if(!ch.length)return toast("No changes");
+  ch.forEach(t=>c.history.push({at:now(),by:me(),txt:t}));toast("Details saved");renderDrawer()}
+function moveStatus(to){if(!canMove(to)&&deny("Only QA Analyst can change this status"))return;const c=cur();
+  if(to=="CAPA Pending"&&(!c.rc||!c.rcCat)){$("dr-err").textContent="Fill Root Cause Category and Analysis before moving to CAPA.";drTab="rca";return renderDrawer()}
+  if(to=="Resolved"){if(!c.actions.some(a=>a.type=="Corrective")){$("dr-err").textContent="Add at least one Corrective action before resolving.";drTab="capa";return renderDrawer()}
+    if(c.actions.some(a=>!a.done)){$("dr-err").textContent="All CAPA actions must be marked done before resolving.";drTab="capa";return renderDrawer()}}
+  c.history.push({at:now(),by:me(),txt:`Status changed: ${c.status} → ${to}`});c.status=to;
+  if(to=="Resolved")c.closed=iso(TODAY);if(to=="Reopened"){c.closed="";notifs.unshift({ic:"🔁",cls:"bad",t:`${c.cc} reopened`,at:now(),read:false,cc:c.id})}
+  toast(`${c.cc} → ${to}`);badges();renderDrawer();}
+function saveRca(){if(!canQA()&&deny("Only QA Analyst can edit root cause"))return;const c=cur();c.rcCat=$("dr-rccat").value;c.repeat=$("dr-rep").value=="1";c.rc=$("dr-rc").value.trim();c.impact=$("dr-imp").value.trim();
+  if(!c.analyst)c.analyst=me();c.history.push({at:now(),by:me(),txt:"Root cause analysis updated"});toast("Analysis saved");renderDrawer()}
+function addAction(){if(!canQA()&&deny("Only QA Analyst can add CAPA"))return;const t=$("a-text").value.trim();if(!t)return toast("Enter the action text");const c=cur();
+  c.actions.push(A($("a-type").value,t,$("a-own").value,$("a-due").value));c.history.push({at:now(),by:me(),txt:`${$("a-type").value} action added: ${t}`});renderDrawer()}
+function markDone(id,i){const c=complaints.find(x=>x.id==id);if(!canDone(c.actions[i])&&deny("Only the action owner or QA Analyst"))return;c.actions[i].done=iso(TODAY);c.history.push({at:now(),by:me(),txt:`Action done: ${c.actions[i].text}`});toast("Action marked done");drId==id&&$("drawer").classList.contains("open")?renderDrawer():refresh()}
+function verify(id,i){if(!canQA()&&deny("Only QA Analyst can verify"))return;const c=complaints.find(x=>x.id==id);c.actions[i].verified=true;c.history.push({at:now(),by:me(),txt:`Action verified: ${c.actions[i].text}`});toast("Effectiveness verified");drId==id&&$("drawer").classList.contains("open")?renderDrawer():refresh()}
+function addComment(){const t=$("cm").value.trim();if(!t)return;cur().comments.push({by:me(),at:now(),txt:t});renderDrawer()}
+document.addEventListener("keydown",e=>e.key=="Escape"&&closeDrawer());
+
+/* ===== INVESTIGATIONS ===== */
+function renderInv(){
+  const list=mine().filter(c=>["Open","Investigating","Reopened"].includes(c.status)).sort((a,b)=>a.date.localeCompare(b.date));
+  kpis("inv-kpis",[["Awaiting RCA",list.length,"var(--warning)"],["Unassigned",list.filter(c=>!c.analyst).length,"var(--danger)"],
+    ["Reopened",list.filter(c=>c.status=="Reopened").length,"#e11d48"],["Avg Age (days)",list.length?Math.round(list.reduce((s,c)=>s+days(c.date),0)/list.length):0]]);
+  $("inv-body").innerHTML=list.map(c=>{const prog=[c.analyst,c.rcCat,c.rc,c.impact].filter(Boolean).length*25;
+    return `<tr class="click" onclick="openDrawer(${c.id});drTab='rca';renderDrawer()"><td><b>${c.cc}</b><br>${stP(c.status)}</td><td>${esc(pub(c.pub).name)}<br><code>${esc(job(c.job).no)}</code></td><td>${c.stage}</td><td>${sevP(c.sev)}</td>
+    <td>${days(c.date)} d</td><td>${esc(c.analyst)||'<span class="pill bad">Unassigned</span>'}</td>
+    <td><span class="meter"><div style="width:${prog}%;background:${prog==100?"#16a34a":"#0f766e"}"></div></span>${prog}%</td><td><button class="btn btn-sm btn-primary">Analyse →</button></td></tr>`}).join("")||`<tr><td colspan="8" class="empty">Nothing to investigate</td></tr>`;
+}
+
+/* ===== CAPA ===== */
+$("c-own").innerHTML=opts([...new Set(db.employees.map(e=>e.name))],"All Owners");
+["c-type","c-st","c-own"].forEach(i=>$(i).onchange=renderCapa);
+function renderCapa(){
+  const all=allActions();
+  kpis("capa-kpis",[["Total Actions",all.length],["Pending",all.filter(a=>capaState(a)=="Pending").length,"var(--warning)"],
+    ["Overdue",all.filter(a=>capaState(a)=="Overdue").length,"var(--danger)"],["Done",all.filter(a=>a.done).length,"var(--success)"],
+    ["Verified Effective",all.filter(a=>a.verified).length,"var(--info)"]]);
+  const r=all.filter(a=>(!$("c-type").value||a.type==$("c-type").value)&&(!$("c-st").value||capaState(a)==$("c-st").value)&&(!$("c-own").value||a.owner==$("c-own").value))
+    .sort((a,b)=>(a.done?1:0)-(b.done?1:0)||String(a.due).localeCompare(String(b.due)));
+  $("capa-body").innerHTML=r.map(a=>{const st=capaState(a);return `<tr><td class="click" onclick="openDrawer(${a.c.id})"><b style="color:var(--primary);cursor:pointer">${a.c.cc}</b></td>
+    <td><span class="pill ${a.type=="Corrective"?"st-Investigating":"st-CAPA"}">${a.type}</span></td><td>${esc(a.text)}</td><td>${esc(a.owner)}</td><td>${fmt(a.due)}</td>
+    <td><span class="pill ${st=="Done"?"ok":st=="Overdue"?"bad":"warn"}">${st}</span></td><td>${a.verified?'<span class="pill ok">✔ Yes</span>':"—"}</td>
+    <td>${capaBtn(a,a.c.id,a.i)}</td></tr>`}).join("")||`<tr><td colspan="8" class="empty">No actions</td></tr>`;
+}
+
+/* ===== SLA ===== */
+function renderSla(){
+  const list=mine().filter(c=>c.status!="Rejected").map(c=>({c,s:slaInfo(c)}));const closed=list.filter(x=>x.c.closed);
+  kpis("sla-kpis",[["Breached (open)",list.filter(x=>x.s.st=="Breached").length,"var(--danger)"],["At Risk",list.filter(x=>x.s.st=="At Risk").length,"var(--warning)"],
+    ["On Track",list.filter(x=>x.s.st=="On Track").length,"var(--success)"],["SLA Compliance (closed)",closed.length?Math.round(closed.filter(x=>x.s.st=="Met").length/closed.length*100)+"%":"—","var(--info)"]]);
+  $("sla-rules").innerHTML=Object.entries(masters.sla).map(([k,v])=>`<span>${k}: close within ${v} days</span>`).join("");
+  const order={Breached:0,"At Risk":1,"On Track":2,Missed:3,Met:4};
+  $("sla-body").innerHTML=list.sort((a,b)=>order[a.s.st]-order[b.s.st]||b.s.pct-a.s.pct).map(({c,s})=>`<tr class="click" onclick="openDrawer(${c.id})"><td><b>${c.cc}</b><br>${stP(c.status)}</td><td>${esc(pub(c.pub).name)}</td><td>${sevP(c.sev)}</td>
+    <td>${fmt(c.date)}</td><td>${fmt(s.target)}</td><td>${s.el} / ${s.tgt} d</td>
+    <td><span class="meter"><div style="width:${Math.min(100,s.pct)}%;background:${s.cls=="bad"?"#dc2626":s.cls=="warn"?"#d97706":"#16a34a"}"></div></span>${s.pct}%</td><td><span class="pill ${s.cls}">${s.st}</span></td></tr>`).join("");
+}
+
+/* ===== REPORTS ===== */
+$("rp-pub").innerHTML=pubOpts("All Publishers");["rp-pub","rp-from","rp-to"].forEach(i=>$(i).onchange=renderReports);
+function renderReports(){
+  const d=mine().filter(c=>(!$("rp-pub").value||c.pub==$("rp-pub").value)&&(!$("rp-from").value||c.date>=$("rp-from").value)&&(!$("rp-to").value||c.date<=$("rp-to").value));
+  const res=d.filter(c=>c.status=="Resolved"),valid=d.filter(c=>c.status!="Rejected");
+  kpis("rp-kpis",[["Complaints",d.length],["Valid",valid.length,null,`${d.length-valid.length} rejected`],["Repeat Issues",d.filter(c=>c.repeat).length,"var(--danger)"],
+    ["Avg Days to Close",res.length?(res.reduce((s,c)=>s+days(c.date,c.closed),0)/res.length).toFixed(1):"—","var(--info)"],["Resolution Rate",d.length?Math.round(res.length/d.length*100)+"%":"—","var(--success)"]]);
+  bars("rp-pubbars",count(d,c=>pub(c.pub).name));bars("rp-stage",count(d,c=>c.stage));bars("rp-rc",count(d,c=>c.rcCat),()=>"#7c3aed");bars("rp-emp",count(d,c=>c.emps),()=>"#0284c7");
+  $("rp-score").innerHTML=db.publishers.map(p=>{const pc=d.filter(c=>c.pub==p.id),pr=pc.filter(c=>c.status=="Resolved");
+    const score=pc.length==0?"A":pc.filter(c=>c.sev=="High").length>=2||pc.some(c=>c.repeat)?"C":pc.length>=3?"B":"A";
+    return `<tr><td><b>${esc(p.name)}</b></td><td>${db.jobs.filter(j=>j.pub==p.id).length}</td><td>${pc.length}</td><td>${pc.filter(c=>c.sev=="High").length}</td><td>${pc.filter(isOpen).length}</td>
+    <td>${pr.length?(pr.reduce((s,c)=>s+days(c.date,c.closed),0)/pr.length).toFixed(1):"—"}</td><td>${pc.filter(c=>c.repeat).length}</td>
+    <td><span class="pill ${score=="A"?"ok":score=="B"?"warn":"bad"}">${score}</span></td></tr>`}).join("");
+}
+
+/* ===== NOTIFICATIONS ===== */
+$("nt-f").onchange=renderNotifs;
+function renderNotifs(){
+  $("nt-list").innerHTML=notifs.map((n,i)=>({n,i})).filter(x=>!$("nt-f").value||!x.n.read).map(({n,i})=>`<div class="notif ${n.read?"":"unread"}" onclick="notifs[${i}].read=true;badges();openDrawer(${n.cc})">
+    <div class="ic pill ${n.cls}">${n.ic}</div><div style="flex:1">${n.read?"":"<b>"}${esc(n.t)}${n.read?"":"</b>"}<br><small>${n.at}</small></div>${n.read?"":'<span class="pill bad">new</span>'}</div>`).join("")||`<div class="empty">No notifications</div>`;
+  $("nt-list").insertAdjacentHTML("beforeend",`<div class="hint" style="margin-top:14px">Email alerts (Flask job): new complaint → analyst & QA head · SLA at risk/breached → PM & QA head · CAPA overdue → owner · status change → PM</div>`);
+}
+
+/* ===== ADMIN ===== */
+let adTab="masters";
+function renderAdmin(){
+  const t=(k,l)=>`<div class="${adTab==k?"active":""}" onclick="adTab='${k}';renderAdmin()">${l}</div>`;
+  $("ad-tabs").innerHTML=t("masters","Masters")+t("sla","SLA Rules")+t("users","Users & Roles")+t("cms","cms_db Sync");
+  let b="";
+  if(adTab=="masters")b=`<div class="g2">${[["stages","Production Stages"],["severities","Severity Levels"],["rootCauses","Root Cause Categories"],["statuses","Workflow Statuses"]].map(([k,l])=>`<div class="card"><h3>${l} <small>${masters[k].length} items</small></h3>
+    <table><tbody>${masters[k].map((v,i)=>`<tr><td>${esc(v)}</td><td style="text-align:right"><span class="pill ok">Active</span>${k!="statuses"&&k!="severities"?` <button class="btn btn-sm btn-secondary" onclick="masters.${k}.splice(${i},1);renderAdmin()">✕</button>`:""}</td></tr>`).join("")}</tbody></table>
+    ${k!="statuses"&&k!="severities"?`<div style="display:flex;gap:6px;margin-top:10px"><input id="add-${k}" placeholder="Add new..." style="flex:1"><button class="btn btn-sm btn-primary" onclick="addMaster('${k}')">Add</button></div>`:'<div class="hint" style="margin-top:8px">System-defined (workflow depends on these)</div>'}</div>`).join("")}</div>`;
+  if(adTab=="sla")b=`<div class="card" style="max-width:520px"><h3>Closure SLA by Severity</h3>${Object.keys(masters.sla).map(k=>`<div class="form-group" style="margin-bottom:12px"><label>${k} (days)</label><input type="number" min="1" id="sla-${k}" value="${masters.sla[k]}"></div>`).join("")}
+    <div class="form-group" style="margin-bottom:12px"><label>"At Risk" warning when used</label><input value="75%" readonly></div>
+    <button class="btn btn-primary" onclick="Object.keys(masters.sla).forEach(k=>masters.sla[k]=+$('sla-'+k).value||masters.sla[k]);badges();toast('SLA rules saved')">Save</button></div>`;
+  if(adTab=="users"){const roleMap={"Project Manager":"PM","Team Manager":"Team Manager","Quality Analyst":"QA Analyst","Team Lead":"Team Lead","Administrator":"Admin"};
+    b=`<div class="card"><h3>Users (synced from cms_db.employees)</h3><table><thead><tr><th>Name</th><th>Designation</th><th>Team</th><th>Quality Hub Role</th><th>Permissions</th></tr></thead><tbody>
+    ${db.employees.map(e=>{const r=roleMap[e.role]||"Employee";return `<tr><td><b>${esc(e.name)}</b></td><td>${e.role}</td><td>${e.team}</td><td><select style="padding:4px">${["PM","Team Manager","QA Analyst","Team Lead","Employee","Admin"].map(x=>`<option ${x==r?"selected":""}>${x}</option>`).join("")}</select></td>
+    <td class="hint">${{PM:"Raise & edit complaint details",["Team Manager"]:"Raise & edit complaint details, assign analyst",["QA Analyst"]:"RCA, CAPA, change status, close",["Team Lead"]:"View team, complete actions",Employee:"View tagged, complete own actions",Admin:"Everything + masters"}[r]}</td></tr>`}).join("")}</tbody></table></div>`}
+  if(adTab=="cms")b=`<div class="kpi-grid">${[["Publishers",db.publishers.length],["Jobs",db.jobs.length],["Employees",db.employees.length],["Last Sync","22 Dec 2026, 08:00"]].map(([l,v])=>`<div class="card"><div class="kpi-label">${l}</div><div class="kpi-value" style="font-size:${String(v).length>5?16:28}px">${v}</div></div>`).join("")}</div>
+    <div class="card"><h3>cms_db tables used (read-only)</h3><table><thead><tr><th>Source table</th><th>Used for</th><th>Columns mapped</th></tr></thead><tbody>
+    <tr><td><code>cms_db.publishers</code></td><td>Publisher dropdown, client contact</td><td>id, code, name, contact, email, region</td></tr>
+    <tr><td><code>cms_db.jobs</code></td><td>Job dropdown (filtered by publisher), job info</td><td>id, publisher_id, job_no, title, author, isbn, pm, pages, stage, due_date</td></tr>
+    <tr><td><code>cms_db.employees</code></td><td>Employees, analysts, CAPA owners, login users</td><td>id, name, designation, team</td></tr></tbody></table>
+    <button class="btn btn-primary" style="margin-top:14px" onclick="toast('Sync triggered (demo)')">↻ Sync now</button></div>`;
+  $("ad-body").innerHTML=b;
+}
+function addMaster(k){const v=$("add-"+k).value.trim();if(v){masters[k].push(v);toast("Added");renderAdmin()}}
+
+/* ===== INIT ===== */
+$("me").innerHTML=db.employees.filter(e=>["Project Manager","Team Manager","Quality Analyst","Team Lead","Administrator"].includes(e.role)).map(e=>`<option value="${e.name}">${e.name} (${e.role})</option>`).join("");
+$("me").onchange=()=>{refresh();if($("drawer").classList.contains("open"))renderDrawer()};
+$("me").value="Maha";
+initRegisterFilters();badges();go("dashboard");
+</script>
+</body>
+</html>

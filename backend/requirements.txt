@@ -1,0 +1,8 @@
+Flask>=3.0
+flask-cors>=4.0
+SQLAlchemy>=2.0
+psycopg2-binary>=2.9  # PostgreSQL driver
+PyMySQL>=1.1          # only if cms_db is MySQL
+cryptography>=42      # needed by PyMySQL for MySQL 8 auth
+python-dotenv>=1.0
+waitress>=3.0         # production WSGI server (works on Windows and Linux)
