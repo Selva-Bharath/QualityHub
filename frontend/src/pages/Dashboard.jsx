@@ -13,18 +13,20 @@ const greet = () => {
 function myWork(list, me, cmsLive) {
   const items = [];
   const open = list.filter((c) => c.is_open);
+  const admin = me.role === "ADMIN"; // Admin: only tasks that are theirs by name (the Register shows everything)
+  const raisedByMe = (c) => c.raised_by === me.name || c.job_pm === me.name;
   if (me.canAssignAnalyst)
-    open.filter((c) => c.teams.some((t) => !t.analyst)).forEach((c) =>
+    open.filter((c) => c.teams.some((t) => !t.analyst) && (!admin || raisedByMe(c))).forEach((c) =>
       items.push({ c, tab: "details", tag: "Assign analyst", cls: "warn", text: `${c.publisher_name} · ${c.description}` }));
   if (me.role === "TM" || me.role === "ADMIN")
     open.filter((c) => c.teams.length && !c.employees.length &&
-      (me.role === "ADMIN" || !cmsLive || (c.team_manager_ids || []).includes(me.id)))
+      (!cmsLive || (c.team_manager_ids || []).includes(me.id)))
       .forEach((c) => items.push({ c, tab: "rca", tag: "Add employees", cls: "warn", text: `${c.teams.map((t) => t.name).join(" + ")} · ${c.description}` }));
   if (me.canIntake)
-    open.filter((c) => !c.teams.length)
+    open.filter((c) => !c.teams.length && (!admin || raisedByMe(c)))
       .forEach((c) => items.push({ c, tab: "details", tag: "Pick team", cls: "warn", text: c.description }));
   // QA work: QA/Admin on every complaint, or the analyst assigned to that complaint
-  const mine = (c) => me.canQA || (c.analysts || []).includes(me.name);
+  const mine = (c) => (me.canQA && !admin) || (c.analysts || []).includes(me.name);
   {
     const qaOpen = open.filter(mine);
     qaOpen.filter((c) => ["Open", "Investigating", "Reopened"].includes(c.status) && (!c.root_cause || !c.root_cause_category))
@@ -51,7 +53,12 @@ export default function Dashboard() {
   const open = list.filter((c) => c.is_open);
   const lateList = open.filter((c) => c.sla.state === "Overdue").sort((a, b) => b.sla.overdueDays - a.sla.overdueDays);
   const overdue = allActions(list).filter((a) => a.state === "Overdue");
-  const work = myWork(list, me, masters.cmsMode === "live");
+  // one row per complaint: all of its to-dos shown as tags on that row
+  const work = Object.values(myWork(list, me, masters.cmsMode === "live").reduce((o, w) => {
+    const g = o[w.c.id] || (o[w.c.id] = { c: w.c, tab: w.tab, tags: [] });
+    if (!g.tags.some((t) => t.tag === w.tag)) g.tags.push(w);
+    return o;
+  }, {}));
 
   const months = [];
   const now = new Date();
@@ -79,13 +86,13 @@ export default function Dashboard() {
       </div>
 
       <Kpis items={[
-        ["Total Customer Complaints", list.length, null, `${thisMonth} this month · ${lastMonth} last`, go("")],
-        ["Open / In progress", open.length, "var(--warning)", "not yet resolved", go("view=active")],
+        ["Total", list.length, null, `${thisMonth} this month · ${lastMonth} last`, go("")],
+        ["Open", open.length, "var(--warning)", "not yet resolved", go("view=active")],
         ["Resolved", list.filter((c) => c.status === "Resolved").length, "var(--success)", null, go("view=resolved")],
-        ["High Severity (open)", open.filter((c) => c.severity === "High").length, "var(--danger)", null, go("severity=High&view=active")],
-        ["Avg Days to Close", avgDaysToClose(list), "var(--info)", "resolved complaints"],
-        ["Overdue Customer Complaints", lateList.length, "var(--danger)", `not closed within ${masters.sla?.High ?? 3} days`, go("view=sla")],
-        ["Overdue CAPA", overdue.length, "var(--purple)", "actions past due", go("view=capa")],
+        ["High Severity", open.filter((c) => c.severity === "High").length, "var(--danger)", "open", go("severity=High&view=active")],
+        ["Avg Days to Close", avgDaysToClose(list), "var(--info)", "resolved"],
+        ["Overdue", lateList.length, "var(--danger)", `past ${masters.sla?.High ?? 3}-day SLA`, go("view=sla")],
+        ["Overdue CAPA", overdue.length, "var(--purple)", "actions", go("view=capa")],
       ]} />
 
       {lateList.length > 0 && (
@@ -103,16 +110,16 @@ export default function Dashboard() {
         </Card>
       )}
 
-      <div className="g3">
-        <Card title="My Work" sub="what needs you next, most urgent first">
+      <div className={work.length ? "g3" : ""}>
+        {work.length > 0 && <Card title="My Work" sub="what needs you next, most urgent first">
           {work.length ? (
             <div className="worklist">
-              {work.slice(0, 8).map((w, i) => (
-                <div key={i} className="work-item" onClick={() => setOpenId({ id: w.c.id, tab: w.tab })}>
-                  <span className={`pill ${w.cls}`}>{w.tag}</span>
+              {work.slice(0, 8).map((w) => (
+                <div key={w.c.id} className="work-item" onClick={() => setOpenId({ id: w.c.id, tab: w.tab })}>
+                  <div className="work-tags">{w.tags.map((t) => <span key={t.tag} className={`pill ${t.cls}`}>{t.tag}</span>)}</div>
                   <div className="work-main">
                     <div><b>{w.c.cc_no}</b> <span className="hint">· {w.c.job_number} · {daysBetween(w.c.received_date)}d old</span></div>
-                    <div className="clip hint">{w.text}</div>
+                    <div className="clip hint">{w.c.publisher_name}{w.c.teams?.length ? ` · ${w.c.teams.map((t) => t.name.replace(/ Team$/, "")).join(", ")}` : ""}</div>
                   </div>
                   <SlaPill s={w.c.sla.state} />
                   <Icon name="arrow" size={14} className="muted" />
@@ -120,13 +127,20 @@ export default function Dashboard() {
               ))}
               {work.length > 8 && <div className="hint" style={{ padding: "8px 4px" }}>+ {work.length - 8} more</div>}
             </div>
-          ) : <div className="empty"><Icon name="inbox" size={28} /><div>You're all caught up</div></div>}
-        </Card>
-        <Card title="By Severity">
-          <Bars data={countBy(list, (c) => c.severity)} color={(k) => SEV_COLOR[k]} />
-          <h3 style={{ marginTop: 18 }}>By Status</h3>
-          <Bars data={countBy(list, (c) => c.status)} color={(k) => STATUS_COLOR[k]} />
-        </Card>
+          ) : null}
+        </Card>}
+        {work.length > 0 ? (
+          <Card title="By Severity">
+            <Bars data={countBy(list, (c) => c.severity)} color={(k) => SEV_COLOR[k]} />
+            <h3 style={{ marginTop: 18 }}>By Status</h3>
+            <Bars data={countBy(list, (c) => c.status)} color={(k) => STATUS_COLOR[k]} />
+          </Card>
+        ) : (
+          <div className="g2">
+            <Card title="By Severity"><Bars data={countBy(list, (c) => c.severity)} color={(k) => SEV_COLOR[k]} /></Card>
+            <Card title="By Status"><Bars data={countBy(list, (c) => c.status)} color={(k) => STATUS_COLOR[k]} /></Card>
+          </div>
+        )}
       </div>
 
       <div className="g2">
